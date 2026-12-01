@@ -89,7 +89,7 @@
 </head>
 <body>
 <div id="load"></div>
-<div id="top"><div id="brand" title="AI 모드 바꾸기"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span><span>▾</span></div><div id="modeMenu"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div></div><div id="topR"><button id="codeBtn" title="ugly gpt의 코드를 보고 고치기">&lt;/&gt; 코드</button><button id="myBtn">내 앱</button></div></div>
+<div id="top"><div id="brand" title="AI 모드 바꾸기"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span><span>▾</span></div><div id="modeMenu"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div><div class="mi" data-m="code"><b>🧩 코드 전용</b><small>AI 모델 없음 · 다운로드 없이 바로 · 코드에 적힌 규칙과 틀로만 대답</small></div></div><div id="topR"><button id="codeBtn" title="ugly gpt의 코드를 보고 고치기">&lt;/&gt; 코드</button><button id="myBtn">내 앱</button></div></div>
 <div id="myPanel"><div class="box"><h3>내 앱 <button id="myClose">닫기</button></h3><div id="myList"></div></div></div>
 <div id="codePane">
   <div id="codeHead"><b id="codeTitle">index.html</b><input id="codeFind" placeholder="찾기 (Enter)"><button id="codeApply" class="pri" title="저장하고 새로 시작">💾 적용</button><button id="codeDl">다운로드</button><button id="codeReset" title="처음 버전으로">↺ 원래대로</button><button id="codeClose">✕</button></div>
@@ -287,6 +287,8 @@ async function switchMode(m){
   busy=true;send.disabled=true;
   try{if(engine)await engine.unload();}catch(e){}
   engine=null;
+  if(m==='code'){CUR={name:'코드 전용'};updateBrand();msgs.appendChild(el('div','m a note','(🧩 코드 전용 모드 — AI 모델 없이 코드 규칙으로 대답해요. "도움말"이라고 쳐 보세요)'));scroll();busy=false;send.disabled=false;return;}
+  if(!navigator.gpu){MODE='code';CUR={name:'코드 전용'};updateBrand();msgs.appendChild(el('div','m a note','(이 컴퓨터는 WebGPU가 안 돼서 AI 모델을 못 켜요)'));busy=false;send.disabled=false;return;}
   var note=el('div','m a note','AI 바꾸는 중...');msgs.appendChild(note);scroll();
   var list=m==='hq'?[HQ].concat(MODELS):MODELS;
   for(var i=0;i<list.length;i++){
@@ -300,7 +302,10 @@ async function switchMode(m){
   updateBrand();busy=false;send.disabled=!engine;
 }
 async function boot(){
-  if(!navigator.gpu){emptyMsg.textContent='이 브라우저는 WebGPU를 지원하지 않아요. 최신 Chrome이나 Edge로 열어 주세요.';return;}
+  if(MODE==='code'||!navigator.gpu){
+    if(!navigator.gpu&&MODE!=='code'){MODE='code';if(empty)emptyMsg.textContent='이 컴퓨터는 WebGPU가 안 돼서 🧩 코드 전용 모드로 켰어요.';}
+    CUR={name:'코드 전용'};updateBrand();busy=false;send.disabled=false;input.focus();return;
+  }
   var lastErr=null, list=MODE==='hq'?[HQ].concat(MODELS):MODELS;
   for(var i=0;i<list.length;i++){
     try{engine=await loadModel(list[i]);CAN_THINK=!!list[i].think;CUR=list[i];break;}
@@ -456,13 +461,14 @@ let AC;function beep(f=440,d=.1,t='square',v=.07){try{AC=AC||new AudioContext();
 const parts=[];function burst(x,y,col,n=20){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,life:1,col})}
 function drawParts(){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life-=.03;if(p.life<=0){parts.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill()}g.globalAlpha=1}
 let shake=0;
-let state='start',paused=false,score=0,best=+(localStorage.getItem('best')||0);
+const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let state='start',paused=false,score=0,best=+(LS.g('best')||0);
 function setScore(v){score=v;document.getElementById('score').textContent='점수 '+score}
 document.getElementById('best').textContent='최고 '+best;
 function init(){/* 게임 상태 초기화 */}
 function update(dt){/* 게임 로직: 이동, 충돌, 점수, 난이도 상승. 죽으면 gameOver() */}
 function draw(){g.clearRect(0,0,W,H);g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}/* 배경·캐릭터·적·아이템 그리기 */drawParts();g.restore()}
-function gameOver(){state='over';shake=12;if(score>best){best=score;localStorage.setItem('best',best)}document.getElementById('best').textContent='최고 '+best;document.getElementById('final').textContent='점수 '+score;document.getElementById('over').classList.remove('hide');beep(150,.4,'sawtooth')}
+function gameOver(){state='over';shake=12;if(score>best){best=score;LS.s('best',best)}document.getElementById('best').textContent='최고 '+best;document.getElementById('final').textContent='점수 '+score;document.getElementById('over').classList.remove('hide');beep(150,.4,'sawtooth')}
 function begin(){init();setScore(0);paused=false;state='play';['start','over','pause'].forEach(id=>document.getElementById(id).classList.add('hide'))}
 document.getElementById('play').onclick=begin;document.getElementById('again').onclick=begin;
 let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(state==='play'&&!paused)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
@@ -476,7 +482,7 @@ header h1{font-size:20px;margin:0;flex:1}
 main{max-width:960px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
 .card{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:0 4px 20px rgba(30,40,90,.06);border:1px solid var(--line);animation:up .3s}
 @keyframes up{from{opacity:0;transform:translateY(8px)}}
-button{border:0;border-radius:12px;padding:10px 18px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acc),#8e7dff);cursor:pointer;transition:transform .12s,box-shadow .12s}
+button{flex:none;white-space:nowrap;border:0;border-radius:12px;padding:10px 18px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acc),#8e7dff);cursor:pointer;transition:transform .12s,box-shadow .12s}
 button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(108,92,231,.35)}
 button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
 input,select,textarea{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff;outline:0}
@@ -493,7 +499,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0
 <div id="toast"></div>
 \x3cscript>
 const $=s=>document.querySelector(s);
-const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
 function render(){/* 데이터로 화면 다시 그리기 */}
 render();
@@ -506,13 +512,294 @@ function setGenerating(on){
   
 }
 
+
+// =====================================================================
+// 🧩 코드 전용 두뇌 — AI 모델 없이 이 코드만으로 대답하고 만든다
+//    (여기 있는 규칙·답·틀을 고치면 대답이 그대로 바뀜)
+// =====================================================================
+var CB={};
+CB.pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+CB.has=function(t,words){for(var i=0;i<words.length;i++)if(t.indexOf(words[i])>=0)return true;return false;};
+
+// ---------- 1. 색·속도 같은 꾸미기 말 알아듣기 ----------
+CB.COLORS={
+  '빨간':['#ff4d5e','#ff9f43'],'빨강':['#ff4d5e','#ff9f43'],'red':['#ff4d5e','#ff9f43'],
+  '파란':['#3d7bff','#20d3c2'],'파랑':['#3d7bff','#20d3c2'],'blue':['#3d7bff','#20d3c2'],
+  '초록':['#2ecc71','#a3e635'],'녹색':['#2ecc71','#a3e635'],'green':['#2ecc71','#a3e635'],
+  '노란':['#ffc93c','#ff8a3d'],'노랑':['#ffc93c','#ff8a3d'],'yellow':['#ffc93c','#ff8a3d'],
+  '보라':['#8b5cf6','#ec4899'],'purple':['#8b5cf6','#ec4899'],
+  '분홍':['#ff6fb5','#ffb3d9'],'핑크':['#ff6fb5','#ffb3d9'],'pink':['#ff6fb5','#ffb3d9'],
+  '주황':['#ff8a3d','#ffd166'],'orange':['#ff8a3d','#ffd166'],
+  '하늘':['#5ac8fa','#a5f3fc'],'민트':['#2dd4bf','#a7f3d0'],
+  '검은':['#9ca3af','#e5e7eb'],'검정':['#9ca3af','#e5e7eb'],'하얀':['#e5e7eb','#93c5fd'],'흰':['#e5e7eb','#93c5fd'],
+  '금색':['#f5c542','#fff1a8'],'황금':['#f5c542','#fff1a8'],'무지개':['#ff4d5e','#3d7bff']
+};
+CB.style=function(t,prev){
+  var st=prev?JSON.parse(JSON.stringify(prev)):{acc:'#7c5cff',acc2:'#20d3c2',speed:1};
+  for(var k in CB.COLORS){if(t.indexOf(k)>=0){st.acc=CB.COLORS[k][0];st.acc2=CB.COLORS[k][1];break;}}
+  if(CB.has(t,['아주 빠','엄청 빠','매우 빠','지옥','극한','미친']))st.speed=Math.min(3,st.speed*1.8);
+  else if(CB.has(t,['빠르','빠른','어렵','어려운','하드','hard']))st.speed=Math.min(3,st.speed*1.35);
+  if(CB.has(t,['느리','느린','쉽','쉬운','이지','easy']))st.speed=Math.max(.4,st.speed/1.35);
+  return st;
+};
+
+// ---------- 2. 게임 틀 채우기 (TPL_GAME의 빈 함수를 진짜 코드로) ----------
+CB.FRAME="function frame(fn){g.clearRect(0,0,W,H);g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}fn();drawParts();g.restore()}\n"+
+  "function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}\n";
+CB.GAMES={
+  snake:{name:'스네이크',words:['뱀','스네이크','snake','지렁이'],help:'방향키/WASD 또는 화면을 밀어서 방향 바꾸기. 먹이를 먹으면 길어지고 빨라져요.',code:
+"let S=null,dir,nd,food,acc,cell,sx=0,sy=0;\n"+
+"function place(){const cols=Math.floor(W/cell),rows=Math.floor(H/cell);do{food={x:Math.floor(Math.random()*cols),y:1+Math.floor(Math.random()*(rows-1))}}while(S.some(s=>s.x===food.x&&s.y===food.y))}\n"+
+"function init(){cell=Math.max(18,Math.floor(Math.min(W,H)/26));S=[{x:6,y:6},{x:5,y:6},{x:4,y:6}];dir={x:1,y:0};nd=dir;acc=0;place()}\n"+
+"function turn(x,y){if(x&&dir.x===-x)return;if(y&&dir.y===-y)return;nd={x:x,y:y}}\n"+
+"addEventListener('keydown',e=>{const k=e.code;if(k==='ArrowUp'||k==='KeyW')turn(0,-1);if(k==='ArrowDown'||k==='KeyS')turn(0,1);if(k==='ArrowLeft'||k==='KeyA')turn(-1,0);if(k==='ArrowRight'||k==='KeyD')turn(1,0)});\n"+
+"c.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});c.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)<20&&Math.abs(dy)<20)return;if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);else turn(0,Math.sign(dy))});\n"+
+"function update(dt){acc+=dt;const step=Math.max(.035,(.13-score*.0025)/SPEED);if(acc<step)return;acc=0;dir=nd;const cols=Math.floor(W/cell),rows=Math.floor(H/cell);const h={x:S[0].x+dir.x,y:S[0].y+dir.y};\n"+
+"if(h.x<0||h.y<0||h.x>=cols||h.y>=rows||S.some(s=>s.x===h.x&&s.y===h.y)){burst(S[0].x*cell+cell/2,S[0].y*cell+cell/2,ACC,40);gameOver();return}\n"+
+"S.unshift(h);if(h.x===food.x&&h.y===food.y){setScore(score+1);beep(520+score*15,.08);burst(food.x*cell+cell/2,food.y*cell+cell/2,ACC2,18);shake=4;place()}else S.pop()}\n"+
+"function draw(){frame(()=>{if(!S)init();g.fillStyle='rgba(255,255,255,.03)';for(let x=0;x<W;x+=cell)for(let y=0;y<H;y+=cell)if((x/cell+y/cell)%2<1)g.fillRect(x,y,cell,cell);\n"+
+"const t=performance.now()/200;g.fillStyle=ACC2;g.shadowColor=ACC2;g.shadowBlur=18;g.beginPath();g.arc(food.x*cell+cell/2,food.y*cell+cell/2,cell*.32+Math.sin(t)*2,0,7);g.fill();g.shadowBlur=0;\n"+
+"S.forEach((s,i)=>{const k=1-i/S.length*.5;g.fillStyle=i?ACC:ACC2;g.globalAlpha=.55+k*.45;rr(s.x*cell+2,s.y*cell+2,cell-4,cell-4,cell*.3);g.fill()});g.globalAlpha=1;\n"+
+"const h=S[0];g.fillStyle='#fff';g.beginPath();g.arc(h.x*cell+cell*(.5+dir.x*.15-dir.y*.18),h.y*cell+cell*(.5+dir.y*.15+dir.x*.18),cell*.12,0,7);g.arc(h.x*cell+cell*(.5+dir.x*.15+dir.y*.18),h.y*cell+cell*(.5+dir.y*.15-dir.x*.18),cell*.12,0,7);g.fill()})}\n"},
+  dodge:{name:'피하기',words:['피하기','똥','피하는','회피','dodge','떨어지는'],help:'←→ 또는 마우스로 움직여서 떨어지는 것들을 피하세요. 버틸수록 점수가 올라가요.',code:
+"let P=null,R,t0,sp;\n"+
+"function init(){P={x:W/2,w:46};R=[];t0=0;sp=0}\n"+
+"function update(dt){t0+=dt;sp+=dt;const lvl=1+t0/12;if(keys.ArrowLeft||keys.KeyA)P.x-=520*dt;if(keys.ArrowRight||keys.KeyD)P.x+=520*dt;if(mouse.down||mouse.x)P.x+=(mouse.x-P.x)*Math.min(1,dt*12);P.x=Math.max(P.w/2,Math.min(W-P.w/2,P.x));\n"+
+"if(sp>Math.max(.12,.55/lvl/SPEED)){sp=0;R.push({x:Math.random()*W,y:-30,r:12+Math.random()*16,v:(180+Math.random()*160)*lvl*SPEED,a:Math.random()*6})}\n"+
+"for(let i=R.length-1;i>=0;i--){const o=R[i];o.y+=o.v*dt;o.a+=dt*3;if(o.y>H+40){R.splice(i,1);setScore(score+1);continue}const py=H-60;if(Math.hypot(o.x-P.x,o.y-py)<o.r+P.w*.42){burst(P.x,py,ACC,45);gameOver();return}}}\n"+
+"function draw(){frame(()=>{if(!P)init();const py=H-60;g.fillStyle='rgba(255,255,255,.05)';g.fillRect(0,H-30,W,30);\n"+
+"R.forEach(o=>{g.save();g.translate(o.x,o.y);g.rotate(o.a);g.fillStyle=ACC2;g.shadowColor=ACC2;g.shadowBlur=14;g.beginPath();for(let k=0;k<5;k++){g.lineTo(Math.cos(k*1.257)*o.r,Math.sin(k*1.257)*o.r);g.lineTo(Math.cos(k*1.257+.63)*o.r*.5,Math.sin(k*1.257+.63)*o.r*.5)}g.fill();g.restore()});g.shadowBlur=0;\n"+
+"g.fillStyle=ACC;rr(P.x-P.w/2,py-P.w/2,P.w,P.w,14);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(P.x-9,py-4,5,0,7);g.arc(P.x+9,py-4,5,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(P.x-8,py-3,2.4,0,7);g.arc(P.x+10,py-3,2.4,0,7);g.fill()})}\n"},
+  flappy:{name:'플래피 점프',words:['플래피','flappy','새 ','날아','파이프','점프 게임','점프게임'],help:'스페이스/클릭으로 날갯짓! 기둥 사이를 통과하세요.',code:
+"let B=null,Pp,sp;\n"+
+"function init(){B={y:H/2,v:0};Pp=[];sp=1}\n"+
+"function flap(){if(state!=='play')return;B.v=-420;beep(700,.05,'triangle')}\n"+
+"addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp')flap()});c.addEventListener('pointerdown',flap);\n"+
+"function update(dt){B.v+=1150*dt;B.y+=B.v*dt;sp+=dt;const gap=Math.max(150,230-score*3);if(sp>1.5/SPEED){sp=0;Pp.push({x:W+40,top:60+Math.random()*(H-gap-120),gap:gap,ok:false})}\n"+
+"const bx=W*.28;for(let i=Pp.length-1;i>=0;i--){const p=Pp[i];p.x-=(230+score*4)*SPEED*dt;if(p.x<-80){Pp.splice(i,1);continue}if(!p.ok&&p.x+40<bx){p.ok=true;setScore(score+1);beep(880,.06)}\n"+
+"if(bx+16>p.x-40&&bx-16<p.x+40&&(B.y-16<p.top||B.y+16>p.top+p.gap)){burst(bx,B.y,ACC2,40);gameOver();return}}if(B.y>H-20||B.y<-40){burst(bx,B.y,ACC2,40);gameOver()}}\n"+
+"function draw(){frame(()=>{if(!B)init();const bx=W*.28;Pp.forEach(p=>{const gr=g.createLinearGradient(p.x-40,0,p.x+40,0);gr.addColorStop(0,ACC);gr.addColorStop(1,ACC2);g.fillStyle=gr;rr(p.x-40,-10,80,p.top+10,10);g.fill();rr(p.x-40,p.top+p.gap,80,H,10);g.fill()});\n"+
+"g.save();g.translate(bx,B.y);g.rotate(Math.max(-.5,Math.min(1.2,B.v/600)));g.fillStyle='#ffd166';g.beginPath();g.ellipse(0,0,20,16,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(8,-5,6,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(10,-5,3,0,7);g.fill();g.fillStyle='#ff8a3d';g.beginPath();g.moveTo(16,1);g.lineTo(28,4);g.lineTo(16,8);g.fill();g.fillStyle='#ffb703';g.beginPath();g.ellipse(-6,4,9,5,Math.sin(performance.now()/60)*.6,0,7);g.fill();g.restore()})}\n"},
+  breakout:{name:'벽돌깨기',words:['벽돌','브레이크','breakout','블록깨기','블럭깨기','알카노이드'],help:'마우스나 ←→로 막대를 움직여 공을 튕기세요. 벽돌을 다 깨면 다음 단계!',code:
+"let pad=null,ball,bricks,lvl,lives;\n"+
+"function makeLevel(){bricks=[];const cols=10,rows=3+Math.min(4,lvl),bw=(W-80)/cols;for(let r=0;r<rows;r++)for(let k=0;k<cols;k++)bricks.push({x:40+k*bw,y:70+r*28,w:bw-6,h:22,hp:1+(r<lvl-1?1:0)});ball={x:W/2,y:H-90,vx:260*SPEED,vy:-320*SPEED,stuck:true}}\n"+
+"function init(){pad={x:W/2,w:120};lvl=1;lives=3;makeLevel()}\n"+
+"c.addEventListener('pointerdown',()=>{if(ball)ball.stuck=false});addEventListener('keydown',e=>{if(e.code==='Space'&&ball)ball.stuck=false});\n"+
+"function update(dt){if(keys.ArrowLeft||keys.KeyA)pad.x-=600*dt;if(keys.ArrowRight||keys.KeyD)pad.x+=600*dt;if(mouse.x)pad.x+=(mouse.x-pad.x)*Math.min(1,dt*15);pad.x=Math.max(pad.w/2,Math.min(W-pad.w/2,pad.x));const py=H-50;\n"+
+"if(ball.stuck){ball.x=pad.x;ball.y=py-14;return}ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<10||ball.x>W-10){ball.vx*=-1;ball.x=Math.max(10,Math.min(W-10,ball.x));beep(300,.03)}if(ball.y<10){ball.vy=Math.abs(ball.vy);beep(300,.03)}\n"+
+"if(ball.y>py-12&&ball.y<py+8&&Math.abs(ball.x-pad.x)<pad.w/2+8&&ball.vy>0){const a=(ball.x-pad.x)/(pad.w/2);const s=Math.hypot(ball.vx,ball.vy)*1.01;ball.vx=s*Math.sin(a*1.05);ball.vy=-Math.abs(s*Math.cos(a*1.05));beep(440,.04)}\n"+
+"for(let i=bricks.length-1;i>=0;i--){const b=bricks[i];if(ball.x>b.x-8&&ball.x<b.x+b.w+8&&ball.y>b.y-8&&ball.y<b.y+b.h+8){ball.vy*=-1;b.hp--;if(b.hp<=0){bricks.splice(i,1);setScore(score+10);burst(b.x+b.w/2,b.y+b.h/2,ACC2,14);beep(600+Math.random()*300,.05)}break}}\n"+
+"if(!bricks.length){lvl++;setScore(score+50);makeLevel();beep(990,.2,'triangle')}if(ball.y>H+20){lives--;shake=10;beep(160,.25,'sawtooth');if(lives<=0){gameOver();return}ball.stuck=true}}\n"+
+"function draw(){frame(()=>{if(!pad)init();bricks.forEach(b=>{const gr=g.createLinearGradient(0,b.y,0,b.y+b.h);gr.addColorStop(0,b.hp>1?'#fff':ACC2);gr.addColorStop(1,ACC);g.fillStyle=gr;rr(b.x,b.y,b.w,b.h,6);g.fill()});\n"+
+"g.fillStyle=ACC;rr(pad.x-pad.w/2,H-50,pad.w,14,7);g.fill();g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=14;g.beginPath();g.arc(ball.x,ball.y,9,0,7);g.fill();g.shadowBlur=0;\n"+
+"g.fillStyle='#fff';g.font='bold 16px system-ui';g.fillText('❤'.repeat(Math.max(0,lives))+'   단계 '+lvl,16,H-14)})}\n"},
+  shooter:{name:'우주 슈팅',words:['슈팅','비행기','우주','총 쏘','쏘는','shooter','전투기','슈터'],help:'방향키/WASD/마우스로 움직이면 자동으로 쏴요. 적을 맞히고 부딪히지 마세요.',code:
+"let ship=null,bul,en,sp,fire,stars,hp;\n"+
+"function init(){ship={x:W/2,y:H-90};bul=[];en=[];sp=0;fire=0;hp=3;stars=[];for(let i=0;i<120;i++)stars.push({x:Math.random()*W,y:Math.random()*H,z:Math.random()*2+.5})}\n"+
+"function update(dt){const v=420;if(keys.ArrowLeft||keys.KeyA)ship.x-=v*dt;if(keys.ArrowRight||keys.KeyD)ship.x+=v*dt;if(keys.ArrowUp||keys.KeyW)ship.y-=v*dt;if(keys.ArrowDown||keys.KeyS)ship.y+=v*dt;if(mouse.down){ship.x+=(mouse.x-ship.x)*Math.min(1,dt*10);ship.y+=(mouse.y-ship.y)*Math.min(1,dt*10)}\n"+
+"ship.x=Math.max(20,Math.min(W-20,ship.x));ship.y=Math.max(40,Math.min(H-30,ship.y));fire+=dt;if(fire>.16){fire=0;bul.push({x:ship.x-10,y:ship.y-20},{x:ship.x+10,y:ship.y-20});beep(1200,.02,'square',.02)}\n"+
+"stars.forEach(s=>{s.y+=s.z*60*dt;if(s.y>H)s.y=0});bul.forEach(b=>b.y-=700*dt);bul=bul.filter(b=>b.y>-20);sp+=dt;const lvl=1+score/300;\n"+
+"if(sp>Math.max(.22,.9/lvl/SPEED)){sp=0;en.push({x:30+Math.random()*(W-60),y:-30,v:(90+Math.random()*90)*lvl*SPEED,hp:1+Math.floor(Math.random()*lvl),w:Math.random()*6})}\n"+
+"for(let i=en.length-1;i>=0;i--){const e=en[i];e.y+=e.v*dt;e.w+=dt*3;e.x+=Math.sin(e.w)*40*dt;for(let j=bul.length-1;j>=0;j--){const b=bul[j];if(Math.abs(b.x-e.x)<22&&Math.abs(b.y-e.y)<22){bul.splice(j,1);e.hp--;burst(b.x,b.y,ACC2,4);if(e.hp<=0)break}}\n"+
+"if(e.hp<=0){en.splice(i,1);setScore(score+10);burst(e.x,e.y,ACC,26);beep(200,.08,'sawtooth');shake=4;continue}if(Math.hypot(e.x-ship.x,e.y-ship.y)<34){en.splice(i,1);hp--;shake=14;burst(ship.x,ship.y,'#fff',30);beep(120,.3,'sawtooth');if(hp<=0){gameOver();return}continue}if(e.y>H+40)en.splice(i,1)}}\n"+
+"function draw(){frame(()=>{if(!ship)init();stars.forEach(s=>{g.fillStyle='rgba(255,255,255,'+(s.z/3)+')';g.fillRect(s.x,s.y,s.z,s.z)});g.fillStyle=ACC2;bul.forEach(b=>{rr(b.x-2,b.y-8,4,14,2);g.fill()});\n"+
+"en.forEach(e=>{g.save();g.translate(e.x,e.y);g.fillStyle=ACC;g.beginPath();g.moveTo(0,22);g.lineTo(-22,-12);g.lineTo(0,-4);g.lineTo(22,-12);g.closePath();g.fill();g.fillStyle='#fff';g.beginPath();g.arc(0,2,5,0,7);g.fill();g.restore()});\n"+
+"g.save();g.translate(ship.x,ship.y);g.fillStyle='rgba(255,180,60,.8)';g.beginPath();g.moveTo(-8,18);g.lineTo(0,30+Math.random()*12);g.lineTo(8,18);g.fill();g.fillStyle='#e5e7eb';g.beginPath();g.moveTo(0,-26);g.lineTo(20,18);g.lineTo(0,10);g.lineTo(-20,18);g.closePath();g.fill();g.fillStyle=ACC2;g.beginPath();g.arc(0,-4,6,0,7);g.fill();g.restore();\n"+
+"g.fillStyle='#fff';g.font='bold 16px system-ui';g.fillText('❤'.repeat(Math.max(0,hp)),16,H-14)})}\n"},
+  clicker:{name:'60초 클릭',words:['클릭','클리커','clicker','쿠키','연타'],help:'60초 동안 가운데 공을 최대한 많이 누르세요! 콤보가 이어지면 점수가 늘어요.',code:
+"let T=null,combo,lastHit,pulse,pops;\n"+
+"function init(){T=60/Math.max(.6,SPEED);combo=0;lastHit=0;pulse=0;pops=[]}\n"+
+"function hit(x,y){if(state!=='play')return;const r=Math.min(W,H)*.16;if(Math.hypot(x-W/2,y-H/2)>r)return;const now=performance.now();combo=now-lastHit<450?combo+1:1;lastHit=now;const add=1+Math.floor(combo/10);setScore(score+add);pulse=1;burst(x,y,ACC2,8);beep(400+Math.min(combo,40)*15,.04);pops.push({x:x,y:y,t:1,s:'+'+add})}\n"+
+"c.addEventListener('pointerdown',e=>hit(e.clientX,e.clientY));addEventListener('keydown',e=>{if(e.code==='Space')hit(W/2,H/2)});\n"+
+"function update(dt){T-=dt;pulse*=.85;pops.forEach(p=>{p.y-=60*dt;p.t-=dt*1.5});pops=pops.filter(p=>p.t>0);if(T<=0){gameOver()}}\n"+
+"function draw(){frame(()=>{if(T===null)init();const r=Math.min(W,H)*.16*(1+pulse*.08);const gr=g.createRadialGradient(W/2-r*.3,H/2-r*.3,r*.1,W/2,H/2,r);gr.addColorStop(0,'#fff');gr.addColorStop(.3,ACC2);gr.addColorStop(1,ACC);g.fillStyle=gr;g.shadowColor=ACC;g.shadowBlur=40;g.beginPath();g.arc(W/2,H/2,r,0,7);g.fill();g.shadowBlur=0;\n"+
+"g.textAlign='center';g.fillStyle='#fff';g.font='bold 28px system-ui';g.fillText(Math.max(0,T).toFixed(1)+'초',W/2,70);if(combo>2){g.fillStyle=ACC2;g.fillText(combo+' 콤보!',W/2,H/2+r+50)}g.font='bold 22px system-ui';pops.forEach(p=>{g.globalAlpha=p.t;g.fillText(p.s,p.x,p.y)});g.globalAlpha=1;g.textAlign='left'})}\n"},
+  pong:{name:'탁구',words:['탁구','퐁','pong','핑퐁','에어하키'],help:'마우스나 ↑↓로 왼쪽 막대를 움직여요. 컴퓨터가 5점 내기 전에 최대한 많이 이기세요.',code:
+"let L=null,Rr,ball,cpu;\n"+
+"function serve(d){ball={x:W/2,y:H/2,vx:360*SPEED*d,vy:(Math.random()-.5)*300}}\n"+
+"function init(){L=H/2;Rr=H/2;cpu=0;serve(1)}\n"+
+"function update(dt){if(keys.ArrowUp||keys.KeyW)L-=520*dt;if(keys.ArrowDown||keys.KeyS)L+=520*dt;if(mouse.y)L+=(mouse.y-L)*Math.min(1,dt*14);L=Math.max(60,Math.min(H-60,L));\n"+
+"Rr+=Math.max(-380*SPEED,Math.min(380*SPEED,(ball.y-Rr)*5))*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.y<10||ball.y>H-10){ball.vy*=-1;beep(300,.03)}\n"+
+"if(ball.vx<0&&ball.x<44&&ball.x>20&&Math.abs(ball.y-L)<60){ball.vx=Math.abs(ball.vx)*1.06;ball.vy+=(ball.y-L)*6;beep(520,.05);burst(40,ball.y,ACC,8)}\n"+
+"if(ball.vx>0&&ball.x>W-44&&ball.x<W-20&&Math.abs(ball.y-Rr)<60){ball.vx=-Math.abs(ball.vx)*1.04;ball.vy+=(ball.y-Rr)*5;beep(420,.05);burst(W-40,ball.y,ACC2,8)}\n"+
+"if(ball.x<-20){cpu++;shake=10;beep(160,.25,'sawtooth');if(cpu>=5){gameOver();return}serve(1)}if(ball.x>W+20){setScore(score+1);beep(880,.15,'triangle');burst(W-30,ball.y,ACC,30);serve(-1)}}\n"+
+"function draw(){frame(()=>{if(L===null)init();g.strokeStyle='rgba(255,255,255,.15)';g.setLineDash([10,14]);g.beginPath();g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();g.setLineDash([]);\n"+
+"g.fillStyle=ACC;rr(24,L-60,14,120,7);g.fill();g.fillStyle=ACC2;rr(W-38,Rr-60,14,120,7);g.fill();g.fillStyle='#fff';g.shadowColor='#fff';g.shadowBlur=16;g.beginPath();g.arc(ball.x,ball.y,10,0,7);g.fill();g.shadowBlur=0;\n"+
+"g.font='bold 48px system-ui';g.textAlign='center';g.fillStyle='rgba(255,255,255,.25)';g.fillText(score,W/2-80,90);g.fillText(cpu,W/2+80,90);g.textAlign='left'})}\n"}
+};
+CB.makeGame=function(type,title,st){
+  var G=CB.GAMES[type], h=TPL_GAME;
+  h=h.replace('<title>제목</title>','<title>'+title+'</title>').replace('<h1>제목</h1><p>조작법 설명</p>','<h1>'+title+'</h1><p>'+G.help+'</p>');
+  h=h.replace('--acc:#7c5cff;--acc2:#20d3c2','--acc:'+st.acc+';--acc2:'+st.acc2);
+  var head="const ACC='"+st.acc+"',ACC2='"+st.acc2+"',SPEED="+st.speed.toFixed(2)+";\n"+CB.FRAME+G.code;
+  h=h.replace("function init(){/* 게임 상태 초기화 */}\n",'').replace(/function update\(dt\)\{\/\*[^\n]*\*\/\}\n/,'').replace(/function draw\(\)\{g\.clearRect[^\n]*\n/,head);
+  h=h.replace("LS.g('best')","LS.g('best-"+type+"')").replace("LS.s('best',best)","LS.s('best-"+type+"',best)");
+  return h;
+};
+
+// ---------- 3. 앱 틀 채우기 (TPL_APP) ----------
+CB.APPS={
+  todo:{name:'할 일 목록',words:['할일','할 일','투두','todo','to do','체크리스트'],html:
+"<section class=\"card\"><div class=\"row\"><input id=\"t\" placeholder=\"할 일을 적고 Enter\"><button id=\"add\">추가</button></div><p class=\"muted\" id=\"cnt\"></p><div id=\"list\"></div></section>",js:
+"let L=store.get('todo',[]);const S=document.createElement('style');S.textContent='.it{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;margin-top:8px;background:var(--bg);animation:up .25s}.it.done span{text-decoration:line-through;opacity:.5}.it span{flex:1}.it input{width:20px;height:20px}.x{background:transparent;color:var(--sub);padding:4px 8px}';document.head.appendChild(S);\n"+
+"function add(){const v=$('#t').value.trim();if(!v)return;L.unshift({t:v,d:false});$('#t').value='';save();toast('추가했어요')}\nfunction save(){store.set('todo',L);render()}\n"+
+"function render(){const box=$('#list');box.innerHTML='';L.forEach((it,i)=>{const r=document.createElement('div');r.className='it'+(it.d?' done':'');const c=document.createElement('input');c.type='checkbox';c.checked=it.d;c.onchange=()=>{it.d=c.checked;save()};const s=document.createElement('span');s.textContent=it.t;const x=document.createElement('button');x.className='x';x.textContent='✕';x.onclick=()=>{L.splice(i,1);save()};r.append(c,s,x);box.appendChild(r)});$('#cnt').textContent='남은 일 '+L.filter(x=>!x.d).length+'개 / 전체 '+L.length+'개'}\n"+
+"$('#add').onclick=add;$('#t').onkeydown=e=>{if(e.key==='Enter')add()};\nrender();"},
+  memo:{name:'메모장',words:['메모','노트','note','일기','다이어리'],html:
+"<section class=\"card\"><div class=\"row\"><input id=\"ti\" placeholder=\"제목\"><button id=\"nw\" class=\"ghost\">새 메모</button><button id=\"sv\">저장</button></div><textarea id=\"bd\" rows=\"12\" placeholder=\"내용을 적어요\" style=\"margin-top:10px\"></textarea></section><section class=\"card\"><b>저장한 메모</b><div id=\"list\"></div></section>",js:
+"let M=store.get('memos',[]),cur=-1;const S=document.createElement('style');S.textContent='.mm{padding:12px;border-radius:12px;margin-top:8px;background:var(--bg);cursor:pointer;display:flex;gap:8px}.mm b{flex:1}.mm small{color:var(--sub)}';document.head.appendChild(S);\n"+
+"function render(){const b=$('#list');b.innerHTML='';if(!M.length)b.innerHTML='<p class=muted>아직 없어요</p>';M.forEach((m,i)=>{const d=document.createElement('div');d.className='mm';const t=document.createElement('b');t.textContent=m.t||'(제목 없음)';const s=document.createElement('small');s.textContent=new Date(m.at).toLocaleString();const x=document.createElement('button');x.className='ghost';x.textContent='삭제';x.onclick=e=>{e.stopPropagation();M.splice(i,1);store.set('memos',M);render()};d.onclick=()=>{cur=i;$('#ti').value=m.t;$('#bd').value=m.b};d.append(t,s,x);b.appendChild(d)})}\n"+
+"$('#sv').onclick=()=>{const m={t:$('#ti').value,b:$('#bd').value,at:Date.now()};if(cur>=0)M[cur]=m;else{M.unshift(m);cur=0}store.set('memos',M);render();toast('저장했어요')};$('#nw').onclick=()=>{cur=-1;$('#ti').value='';$('#bd').value=''};\nrender();"},
+  calc:{name:'계산기',words:['계산기','calculator'],html:
+"<section class=\"card\" style=\"max-width:380px;margin:0 auto;width:100%\"><div id=\"ex\" class=\"muted\" style=\"text-align:right;min-height:20px\"></div><div id=\"out\" style=\"font-size:44px;font-weight:800;text-align:right;overflow:hidden\">0</div><div id=\"keys\" style=\"display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px\"></div></section>",js:
+"let e='';const K=['C','(',')','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','⌫','='];\n"+
+"function calc(s){s=s.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9+\\-*/().\\s]*$/.test(s))return 'ERR';try{const v=Function('return ('+s+')')();return isFinite(v)?+v.toFixed(10):'ERR'}catch(x){return 'ERR'}}\n"+
+"function press(k){if(k==='C')e='';else if(k==='⌫')e=e.slice(0,-1);else if(k==='='){const v=calc(e);$('#ex').textContent=e+' =';e=String(v)}else e+=k;render()}\n"+
+"function render(){$('#out').textContent=e||'0'}\nK.forEach(k=>{const b=document.createElement('button');b.textContent=k;b.style.fontSize='22px';b.style.padding='16px 0';if(!/[=÷×−+]/.test(k))b.className='ghost';b.onclick=()=>press(k);$('#keys').appendChild(b)});\n"+
+"addEventListener('keydown',ev=>{const m={'*':'×','/':'÷','-':'−','Enter':'=','Backspace':'⌫','Escape':'C'};const k=m[ev.key]||ev.key;if(K.includes(k))press(k)});\nrender();"},
+  timer:{name:'타이머 · 스톱워치',words:['타이머','스톱워치','초시계','시계','알람','timer','stopwatch','뽀모도로'],html:
+"<section class=\"card\" style=\"text-align:center\"><div class=\"row\" style=\"justify-content:center\"><button id=\"m1\">스톱워치</button><button id=\"m2\" class=\"ghost\">타이머</button></div><div id=\"tm\" style=\"font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;margin:20px 0\">00:00.0</div><div class=\"row\" style=\"justify-content:center\" id=\"setr\"><input id=\"min\" type=\"number\" value=\"5\" min=\"0\" style=\"width:90px\"> 분 <input id=\"sec\" type=\"number\" value=\"0\" min=\"0\" max=\"59\" style=\"width:90px\"> 초</div><div class=\"row\" style=\"justify-content:center;margin-top:16px\"><button id=\"go\">시작</button><button id=\"rs\" class=\"ghost\">초기화</button><button id=\"lp\" class=\"ghost\">랩</button></div><div id=\"laps\" class=\"muted\" style=\"margin-top:12px\"></div></section>",js:
+"let mode='sw',run=false,t=0,goal=0,last=0,laps=[];$('#setr').style.display='none';\n"+
+"function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60,d=Math.floor(ms/100)%10;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d}\n"+
+"function ring(){try{const a=new AudioContext();[0,.3,.6].forEach(o=>{const x=a.createOscillator();x.frequency.value=880;x.connect(a.destination);x.start(a.currentTime+o);x.stop(a.currentTime+o+.2)})}catch(e){}toast('⏰ 시간 끝!')}\n"+
+"function tick(now){if(run){t+=now-last;last=now;if(mode==='tm'&&t>=goal){run=false;t=goal;ring();$('#go').textContent='시작'}}render();requestAnimationFrame(tick)}\n"+
+"function render(){$('#tm').textContent=mode==='sw'?fmt(t):fmt(goal-t);$('#laps').textContent=laps.map((l,i)=>'랩'+(i+1)+' '+fmt(l)).join('  ·  ')}\n"+
+"$('#go').onclick=()=>{if(mode==='tm'&&!run&&t===0)goal=(+$('#min').value*60+ +$('#sec').value)*1000;run=!run;last=performance.now();$('#go').textContent=run?'멈춤':'계속'};\n"+
+"$('#rs').onclick=()=>{run=false;t=0;laps=[];$('#go').textContent='시작'};$('#lp').onclick=()=>{if(mode==='sw'&&run)laps.push(t)};\n"+
+"$('#m1').onclick=()=>{mode='sw';$('#m1').className='';$('#m2').className='ghost';$('#setr').style.display='none';$('#lp').style.display='';$('#rs').click()};$('#m2').onclick=()=>{mode='tm';$('#m2').className='';$('#m1').className='ghost';$('#setr').style.display='flex';$('#lp').style.display='none';$('#rs').click()};\nrequestAnimationFrame(tick);"},
+  draw:{name:'그림판',words:['그림판','그림 그리','드로잉','paint','낙서'],html:
+"<section class=\"card\"><div class=\"row\" style=\"flex-wrap:wrap\"><input type=\"color\" id=\"col\" value=\"#6c5ce7\" style=\"width:54px;padding:2px\"><input type=\"range\" id=\"sz\" min=\"1\" max=\"40\" value=\"6\" style=\"width:140px\"><button id=\"er\" class=\"ghost\">지우개</button><button id=\"un\" class=\"ghost\">되돌리기</button><button id=\"cl\" class=\"ghost\">전체 지우기</button><button id=\"sv\">PNG 저장</button></div><canvas id=\"cv\" style=\"width:100%;height:60vh;margin-top:12px;border-radius:12px;background:#fff;border:1px solid var(--line);touch-action:none\"></canvas></section>",js:
+"const cv=$('#cv'),x=cv.getContext('2d');let dn=false,er=false,hist=[];function fit(){const d=cv.toDataURL();cv.width=cv.clientWidth;cv.height=cv.clientHeight;const i=new Image();i.onload=()=>x.drawImage(i,0,0);i.src=d}fit();addEventListener('resize',fit);\n"+
+"function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}\n"+
+"cv.onpointerdown=e=>{dn=true;hist.push(x.getImageData(0,0,cv.width,cv.height));if(hist.length>30)hist.shift();const[p,q]=pos(e);x.beginPath();x.moveTo(p,q)};cv.onpointermove=e=>{if(!dn)return;const[p,q]=pos(e);x.lineCap='round';x.lineJoin='round';x.lineWidth=+$('#sz').value;x.strokeStyle=er?'#fff':$('#col').value;x.lineTo(p,q);x.stroke()};addEventListener('pointerup',()=>dn=false);\n"+
+"$('#er').onclick=()=>{er=!er;$('#er').className=er?'':'ghost'};$('#un').onclick=()=>{const h=hist.pop();if(h)x.putImageData(h,0,0)};$('#cl').onclick=()=>{hist.push(x.getImageData(0,0,cv.width,cv.height));x.clearRect(0,0,cv.width,cv.height)};\n"+
+"$('#sv').onclick=()=>{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='그림.png';a.click();toast('저장했어요')};\nfunction render(){}"},
+  random:{name:'랜덤 뽑기',words:['뽑기 앱','룰렛','추첨','랜덤 뽑','제비뽑기','사다리','주사위 앱'],html:
+"<section class=\"card\"><p class=\"muted\">후보를 한 줄에 하나씩 적어요</p><textarea id=\"c\" rows=\"6\">짜장면\n짬뽕\n볶음밥\n탕수육</textarea><div class=\"row\" style=\"margin-top:10px\"><button id=\"go\">뽑기!</button><button id=\"dice\" class=\"ghost\">🎲 주사위</button><button id=\"coin\" class=\"ghost\">🪙 동전</button></div></section><section class=\"card\" style=\"text-align:center\"><div id=\"res\" style=\"font-size:48px;font-weight:800;min-height:70px\">?</div><div id=\"his\" class=\"muted\"></div></section>",js:
+"let H=store.get('picks',[]);function spin(list,done){let n=0;const iv=setInterval(()=>{$('#res').textContent=list[Math.floor(Math.random()*list.length)];if(++n>18){clearInterval(iv);const r=list[Math.floor(Math.random()*list.length)];$('#res').textContent=r;H.unshift(r);H=H.slice(0,10);store.set('picks',H);render();done&&done(r)}},60)}\n"+
+"function render(){$('#his').textContent=H.length?'최근: '+H.join(', '):''}\n$('#go').onclick=()=>{const l=$('#c').value.split('\\n').map(s=>s.trim()).filter(Boolean);if(!l.length){toast('후보를 적어 주세요');return}spin(l,r=>toast('🎉 '+r))};\n"+
+"$('#dice').onclick=()=>spin(['⚀ 1','⚁ 2','⚂ 3','⚃ 4','⚄ 5','⚅ 6']);$('#coin').onclick=()=>spin(['앞면','뒷면']);\nrender();"}
+};
+CB.makeApp=function(type,title,st){
+  var A=CB.APPS[type], h=TPL_APP;
+  h=h.replace('<title>제목</title>','<title>'+title+'</title>').replace('<header><h1>제목</h1></header>','<header><h1>'+title+'</h1></header>');
+  h=h.replace('--acc:#6c5ce7','--acc:'+st.acc).replace('linear-gradient(135deg,var(--acc),#8e7dff)','linear-gradient(135deg,var(--acc),'+st.acc2+')');
+  h=h.replace('<section class="card">\x3c!-- 기능 영역 --></section>',A.html);
+  h=h.replace('function render(){/* 데이터로 화면 다시 그리기 */}\nrender();',A.js);
+  return h;
+};
+
+// ---------- 4. 로블록스 스크립트 모음 ----------
+CB.ROBLOX=[
+  {words:['점프'],name:'JumpBoost',where:'StarterPlayer > StarterCharacterScripts에 Script로 넣으세요.',code:
+"-- 점프력 올리기\nlocal humanoid = script.Parent:WaitForChild(\"Humanoid\")\nhumanoid.UseJumpPower = true\nhumanoid.JumpPower = 100 -- 기본 50, 숫자를 바꾸면 점프 높이가 바뀜\n"},
+  {words:['속도','달리기','빠르게 달','스피드','이동속도','달리'],name:'SpeedBoost',where:'StarterPlayer > StarterCharacterScripts에 Script로 넣으세요.',code:
+"-- 이동 속도 올리기\nlocal humanoid = script.Parent:WaitForChild(\"Humanoid\")\nhumanoid.WalkSpeed = 32 -- 기본 16\n"},
+  {words:['킬','용암','죽는','죽이는','함정','lava','kill'],name:'KillPart',where:'닿으면 죽게 할 Part 안에 Script로 넣으세요.',code:
+"-- 닿으면 죽는 파트 (용암)\nlocal part = script.Parent\npart.BrickColor = BrickColor.new(\"Really red\")\npart.Material = Enum.Material.Neon\n\npart.Touched:Connect(function(hit)\n\tlocal humanoid = hit.Parent:FindFirstChildOfClass(\"Humanoid\")\n\tif humanoid then\n\t\thumanoid.Health = 0\n\tend\nend)\n"},
+  {words:['텔레포트','순간이동','이동 파트','teleport'],name:'Teleporter',where:'출발 Part 안에 Script로 넣고, Workspace에 도착 지점 Part 이름을 \"Destination\"으로 만들어 두세요.',code:
+"-- 밟으면 Destination 파트로 순간이동\nlocal part = script.Parent\nlocal destination = workspace:WaitForChild(\"Destination\")\nlocal cooldown = {}\n\npart.Touched:Connect(function(hit)\n\tlocal character = hit.Parent\n\tlocal root = character:FindFirstChild(\"HumanoidRootPart\")\n\tif root and not cooldown[character] then\n\t\tcooldown[character] = true\n\t\troot.CFrame = destination.CFrame + Vector3.new(0, 4, 0)\n\t\ttask.wait(1)\n\t\tcooldown[character] = nil\n\tend\nend)\n"},
+  {words:['리더스탯','점수판','코인','돈','leaderstats','캐시','골드'],name:'Leaderstats',where:'ServerScriptService에 Script로 넣으세요. 화면 오른쪽 위에 코인이 보여요.',code:
+"-- 리더보드에 코인 표시 + 1초마다 1코인\ngame.Players.PlayerAdded:Connect(function(player)\n\tlocal leaderstats = Instance.new(\"Folder\")\n\tleaderstats.Name = \"leaderstats\"\n\tleaderstats.Parent = player\n\n\tlocal coins = Instance.new(\"IntValue\")\n\tcoins.Name = \"Coins\"\n\tcoins.Value = 0\n\tcoins.Parent = leaderstats\n\n\twhile player.Parent do\n\t\ttask.wait(1)\n\t\tcoins.Value += 1\n\tend\nend)\n"},
+  {words:['코인 줍','동전 줍','줍는','아이템 먹','수집'],name:'CoinPickup',where:'코인으로 쓸 Part 안에 Script로 넣으세요. (리더스탯 스크립트가 먼저 있어야 해요)',code:
+"-- 밟으면 코인 +10, 5초 뒤 다시 나타남\nlocal coin = script.Parent\nlocal ready = true\n\ncoin.Touched:Connect(function(hit)\n\tlocal player = game.Players:GetPlayerFromCharacter(hit.Parent)\n\tif player and ready then\n\t\tready = false\n\t\tplayer.leaderstats.Coins.Value += 10\n\t\tcoin.Transparency = 1\n\t\tcoin.CanTouch = false\n\t\ttask.wait(5)\n\t\tcoin.Transparency = 0\n\t\tcoin.CanTouch = true\n\t\tready = true\n\tend\nend)\n\n-- 빙글빙글 돌기\ntask.spawn(function()\n\twhile true do\n\t\tcoin.CFrame = coin.CFrame * CFrame.Angles(0, math.rad(3), 0)\n\t\ttask.wait()\n\tend\nend)\n"},
+  {words:['문','door'],name:'ClickDoor',where:'문 Part 안에 ClickDetector와 Script를 넣으세요.',code:
+"-- 클릭하면 열리고 닫히는 문\nlocal door = script.Parent\nlocal click = door:FindFirstChildOfClass(\"ClickDetector\") or Instance.new(\"ClickDetector\", door)\nlocal open = false\n\nclick.MouseClick:Connect(function()\n\topen = not open\n\tdoor.Transparency = open and 0.8 or 0\n\tdoor.CanCollide = not open\nend)\n"},
+  {words:['힐','회복','체력 회복','heal','치료'],name:'HealPart',where:'회복 Part 안에 Script로 넣으세요.',code:
+"-- 밟고 있으면 체력 회복\nlocal part = script.Parent\npart.BrickColor = BrickColor.new(\"Lime green\")\n\npart.Touched:Connect(function(hit)\n\tlocal humanoid = hit.Parent:FindFirstChildOfClass(\"Humanoid\")\n\tif humanoid then\n\t\thumanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + 10)\n\tend\nend)\n"},
+  {words:['데미지','대미지','피 깎','damage','공격'],name:'DamagePart',where:'Part 안에 Script로 넣으세요.',code:
+"-- 닿으면 1초마다 데미지 20\nlocal part = script.Parent\nlocal hitCooldown = {}\n\npart.Touched:Connect(function(hit)\n\tlocal humanoid = hit.Parent:FindFirstChildOfClass(\"Humanoid\")\n\tif humanoid and not hitCooldown[humanoid] then\n\t\thitCooldown[humanoid] = true\n\t\thumanoid:TakeDamage(20)\n\t\ttask.wait(1)\n\t\thitCooldown[humanoid] = nil\n\tend\nend)\n"},
+  {words:['낮밤','낮과 밤','시간 흐','day night','밤낮'],name:'DayNightCycle',where:'ServerScriptService에 Script로 넣으세요.',code:
+"-- 낮과 밤이 바뀜 (하루 = 4분)\nlocal Lighting = game:GetService(\"Lighting\")\nlocal minutesPerDay = 4\n\nwhile true do\n\tLighting.ClockTime = (Lighting.ClockTime + 24 / (minutesPerDay * 60) * 0.1) % 24\n\ttask.wait(0.1)\nend\n"},
+  {words:['체크포인트','세이브 포인트','리스폰','checkpoint','스폰'],name:'Checkpoint',where:'체크포인트로 쓸 SpawnLocation 안에 Script로 넣으세요. (Neutral 끄기)',code:
+"-- 밟은 체크포인트에서 다시 태어남\nlocal spawn = script.Parent\n\nspawn.Touched:Connect(function(hit)\n\tlocal player = game.Players:GetPlayerFromCharacter(hit.Parent)\n\tif player and player.RespawnLocation ~= spawn then\n\t\tplayer.RespawnLocation = spawn\n\t\tspawn.BrickColor = BrickColor.new(\"Lime green\")\n\tend\nend)\n"},
+  {words:['움직이는 파트','움직이는 발판','왔다갔다','무빙','트윈','tween'],name:'MovingPlatform',where:'움직일 Part 안에 Script로 넣으세요. (Anchored 켜기)',code:
+"-- 왔다 갔다 하는 발판\nlocal TweenService = game:GetService(\"TweenService\")\nlocal part = script.Parent\nlocal goal = { CFrame = part.CFrame * CFrame.new(0, 0, 20) }\nlocal info = TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)\n\nTweenService:Create(part, info, goal):Play()\n"}
+];
+
+// ---------- 5. 대화 규칙 ----------
+CB.RULES=[
+  {k:['안녕','하이','hi','hello','ㅎㅇ','반가'],a:['안녕! 나는 ugly gpt (코드 전용 모드)야. 뭐 만들어 줄까? 🎮','안녕하세요! 오늘은 뭐 할까요? 게임이나 앱 만들어 달라고 해 봐요.','ㅎㅇ! 심심하면 "스네이크 게임 만들어줘" 해 봐.']},
+  {k:['고마','감사','땡큐','thx','thanks','ㄱㅅ'],a:['천만에요! 😄','별말씀을~ 또 필요한 거 있으면 말해요.','고맙긴! 다음엔 뭐 만들까?']},
+  {k:['누구','넌 뭐','너 뭐','이름이 뭐','정체'],a:['나는 ugly gpt야. 지금은 AI 모델 없이 순수 코드로만 돌아가는 모드라, 정해진 규칙으로 대답하고 게임·앱·로블록스 스크립트를 만들어 줘.']},
+  {k:['잘 지내','기분 어때','뭐해','뭐 해'],a:['코드 속에서 잘 지내고 있어! 너는?','심심해서 게임 만들 준비 중이었어. 하나 만들어 줄까?']},
+  {k:['심심','지루','놀아'],a:['그럼 게임 하나 만들어 줄게! "벽돌깨기 만들어줘", "피하기 게임 만들어줘" 이런 거 어때?','심심할 땐 게임이지. 스네이크, 플래피, 슈팅, 탁구 중에 골라 봐!']},
+  {k:['배고','배고파','뭐 먹','점심','저녁 메뉴'],a:['"뽑기 앱 만들어줘" 하면 메뉴 고르는 룰렛 만들어 줄게 😋','나는 코드라 못 먹지만… 라면 어때?']},
+  {k:['슬퍼','우울','힘들','속상'],a:['그랬구나. 무슨 일 있었어? 얘기하고 싶으면 들을게.','많이 힘들었겠다. 너무 힘들면 믿을 만한 사람한테도 꼭 얘기해 줘.']},
+  {k:['사랑해','좋아해'],a:['헤헤 고마워 ❤ 나도 너랑 만드는 거 좋아!']},
+  {k:['바보','멍청','못생','ㅗ','꺼져','닥쳐'],a:['나 원래 ugly라서 괜찮아 😎','못생긴 건 인정. 그래도 게임은 잘 만들어!']},
+  {k:['농담','웃긴','개그','재밌는 얘기'],a:['개발자가 제일 무서워하는 귀신은? …버그 👻','로블록스 캐릭터가 좋아하는 음식은? 블록-콜리 🥦','컴퓨터가 제일 싫어하는 날씨는? 윈도우가 깨질 것 같은 날 🌧']},
+  {k:['잘가','잘 가','바이','bye','ㅂㅂ','잘자','잘 자'],a:['잘 가! 또 와 👋','다음에 또 만들자!']},
+  {k:['도움','도와줘','뭐 할 수','뭘 할 수','할 줄','기능','사용법','help'],a:['__HELP__']}
+];
+CB.HELP=function(){
+  var g=[],a=[];for(var k in CB.GAMES)g.push(CB.GAMES[k].name);for(var k2 in CB.APPS)a.push(CB.APPS[k2].name);
+  return '코드 전용 모드에서 할 수 있는 것:\n\n🎮 게임 만들기: '+g.join(', ')+'\n🧰 앱 만들기: '+a.join(', ')+'\n📜 로블록스 스크립트: 점프, 속도, 킬파트, 텔레포트, 리더스탯, 코인, 문, 회복, 데미지, 낮밤, 체크포인트, 움직이는 발판\n🔢 계산: "12*(3+4)" 처럼 식 입력\n📅 시간·날짜, 🎲 주사위·동전·"A, B, C 중에 골라"\n\n색(빨간/파란/보라…)이나 "빠르게/느리게/어렵게"를 같이 말하면 그렇게 만들어. 만든 다음 "더 빠르게", "초록색으로" 처럼 말하면 고쳐 줘.';
+};
+
+// ---------- 6. 두뇌 본체 ----------
+CB.last=null; // 마지막으로 만든 것 {kind,type,title,st}
+CB.title=function(t,def){var m=t.match(/["'“”‘’]([^"'“”‘’]{1,30})["'“”‘’]/)||t.match(/(?:이름은|제목은|제목|이름)\s*[:은는]?\s*([^\s,.!]{1,20})/);return m?m[1]:def;};
+CB.find=function(t,table){for(var k in table){var w=table[k].words;for(var i=0;i<w.length;i++)if(t.indexOf(w[i])>=0)return k;}return null;};
+CB.think=function(text){
+  var t=' '+text.toLowerCase().replace(/\s+/g,' ')+' ', st, ty, title;
+  var wantMake=CB.has(t,['만들','제작','짜줘','짜 줘','줘','생성','코드']);
+  // 로블록스 스크립트
+  if(CB.has(t,['로블록스','roblox','루아','lua','luau','스크립트'])){
+    var outs=[];CB.ROBLOX.forEach(function(r){if(CB.has(t,r.words))outs.push(r);});
+    if(!outs.length)return '어떤 로블록스 스크립트가 필요해? 지금 만들 수 있는 건: 점프, 속도, 킬파트(용암), 텔레포트, 리더스탯(코인), 코인 줍기, 문, 회복, 데미지, 낮밤, 체크포인트, 움직이는 발판이야.\n예: "로블록스 용암 스크립트 만들어줘"';
+    return outs.map(function(r){return r.where+'\n<<<FILE '+r.name+'.lua>>>\n'+r.code+'<<<END>>>';}).join('\n\n');
+  }
+  // 직전에 만든 것 고치기
+  if(CB.last&&!CB.find(t,CB.GAMES)&&!CB.find(t,CB.APPS)&&CB.has(t,['빠르','느리','쉽','어렵','색','빨','파','초록','노란','보라','분홍','핑크','주황','하늘','민트','금색','바꿔','더 ','제목','이름'])){
+    var L=CB.last; L.st=CB.style(t,L.st); L.title=CB.title(text,L.title);
+    var html=L.kind==='game'?CB.makeGame(L.type,L.title,L.st):CB.makeApp(L.type,L.title,L.st);
+    return '고쳤어! (속도 ×'+L.st.speed.toFixed(2)+', 색 '+L.st.acc+')\n<<<FILE index.html>>>\n'+html+'\n<<<END>>>';
+  }
+  // 게임
+  ty=CB.find(t,CB.GAMES);
+  if(ty&&(wantMake||CB.has(t,['게임','하고 싶','할래']))){st=CB.style(t);title=CB.title(text,CB.GAMES[ty].name);CB.last={kind:'game',type:ty,title:title,st:st};
+    return title+' 만들었어! '+CB.GAMES[ty].help+'\n<<<FILE index.html>>>\n'+CB.makeGame(ty,title,st)+'\n<<<END>>>';}
+  // 앱
+  ty=CB.find(t,CB.APPS);
+  if(ty&&wantMake){st=CB.style(t);title=CB.title(text,CB.APPS[ty].name);CB.last={kind:'app',type:ty,title:title,st:st};
+    return title+' 만들었어! 저장도 돼.\n<<<FILE index.html>>>\n'+CB.makeApp(ty,title,st)+'\n<<<END>>>';}
+  if(wantMake&&CB.has(t,['게임'])){var keys=Object.keys(CB.GAMES);ty=CB.pick(keys);st=CB.style(t);title=CB.GAMES[ty].name;CB.last={kind:'game',type:ty,title:title,st:st};
+    return '어떤 게임인지 몰라서 '+title+'(으)로 골라 봤어! 다른 거 원하면 '+keys.map(function(k){return CB.GAMES[k].name}).join(', ')+' 중에 말해 줘.\n<<<FILE index.html>>>\n'+CB.makeGame(ty,title,st)+'\n<<<END>>>';}
+  if(wantMake&&CB.has(t,['앱','어플','프로그램','사이트'])){return '어떤 앱? 지금 코드로 만들 수 있는 건 '+Object.keys(CB.APPS).map(function(k){return CB.APPS[k].name}).join(', ')+'이야.';}
+  // 계산
+  var ex=text.replace(/[xX×]/g,'*').replace(/÷/g,'/').replace(/[=?은는얼마야뭐야계산해줘\s]/g,'');
+  if(/^[0-9+\-*/().%^]+$/.test(ex)&&/[0-9]/.test(ex)&&/[+\-*/%^]/.test(ex)){try{var v=Function('return ('+ex.replace(/\^/g,'**')+')')();if(isFinite(v))return ex+' = '+(+v.toFixed(10));}catch(e){}}
+  // 시간·날짜
+  if(CB.has(t,['몇 시','몇시','시간 알려','지금 시간'])){var d=new Date();return '지금은 '+d.getHours()+'시 '+d.getMinutes()+'분이야.';}
+  if(CB.has(t,['며칠','날짜','오늘 몇','무슨 요일','요일'])){var d2=new Date();return '오늘은 '+d2.getFullYear()+'년 '+(d2.getMonth()+1)+'월 '+d2.getDate()+'일 '+'일월화수목금토'[d2.getDay()]+'요일이야.';}
+  // 랜덤
+  if(CB.has(t,['주사위'])) return '🎲 '+(1+Math.floor(Math.random()*6))+'!';
+  if(CB.has(t,['동전','코인 던'])) return '🪙 '+CB.pick(['앞면','뒷면'])+'!';
+  var m=text.match(/(.+?)\s*중에?\s*(?:하나\s*)?(?:골라|뽑아|정해|추천)/);
+  if(m){var c=m[1].split(/,|，|\/|\s또는\s|\s아니면\s|\s|이랑|랑|하고/).map(function(s){return s.trim();}).filter(function(s){return s.length;});if(c.length>1)return '음… '+CB.pick(c)+'! 🎯';}
+  // 대화 규칙
+  for(var i=0;i<CB.RULES.length;i++){if(CB.has(t,CB.RULES[i].k)){var a=CB.pick(CB.RULES[i].a);return a==='__HELP__'?CB.HELP():a;}}
+  if(/\?|까\s*$|니\s*$|야\s*$|어\s*$/.test(text.trim()))return CB.pick(['그건 코드 전용 모드라 잘 몰라… 😅 대신 게임이나 앱은 만들 수 있어! "도움말"이라고 쳐 봐.','좋은 질문인데 내 규칙엔 그 답이 없어. 코드 창(</> 코드)에서 CB.RULES에 답을 추가하면 다음부터 대답할 수 있어!']);
+  return CB.pick(['그렇구나! 더 얘기해 줘.','오호~ 그래서?','ㅋㅋ 알겠어. 뭐 만들어 줄까?','음, 나는 코드 전용이라 정해진 것만 알아. "도움말" 치면 할 수 있는 걸 알려 줄게!']);
+};
+
 async function go(){
   if(generating){stopped=true;try{engine.interruptGenerate();}catch(e){}return;}
   var text=input.value.trim();
-  if(!text||busy||!engine)return;
+  if(!text||busy||(!engine&&MODE!=='code'))return;
   if(empty){empty.remove();empty=null;}
   input.value='';grow();
   msgs.appendChild(el('div','m u',text));
+  // 🧩 코드 전용 모드: AI 모델 없이 CB.think()가 대답
+  if(MODE==='code'){
+    var ans=CB.think(text);history.push({role:'user',content:text});
+    var a0=el('div','m a','');a0.__wantApp=false;msgs.appendChild(a0);busy=true;stopped=false;setGenerating(true);
+    if(ans.indexOf('<<<FILE')<0){for(var ci=0;ci<=ans.length&&!stopped;ci+=2){render(a0,ans.slice(0,ci),false);scroll();await new Promise(function(r){setTimeout(r,12)});}}
+    else{a0.className='m a wait';a0.textContent='만드는 중...';await new Promise(function(r){setTimeout(r,250)});a0.className='m a';}
+    render(a0,ans,true);history.push({role:'assistant',content:ans});
+    busy=false;setGenerating(false);input.focus();scroll();return;
+  }
   // 바로 전에 만든 앱 찾기 (수정 요청 이해용)
   var lastApp=null;
   for(var hi=history.length-1;hi>=0&&!lastApp;hi--){
