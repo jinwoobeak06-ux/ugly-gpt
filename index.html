@@ -126,6 +126,7 @@ var SYS=[
   "사용자가 다른 형태(파이썬 프로그램, 로블록스 게임 스크립트 묶음 등)를 원하면 그 형태로 필요한 파일을 전부 만들고, 어떻게 실행하는지 한두 줄로 알려준다.",
   "완성도 기준: 시작 화면(제목·시작 버튼), 게임/앱 본 화면, HUD(점수·체력·시간 등), 일시정지, 게임오버/결과 화면과 다시하기, 최고 기록 저장. 세련된 디자인(그라디언트·그림자·둥근 모서리·부드러운 애니메이션·파티클 효과), 화면 크기에 맞게 반응형, 키보드와 마우스/터치 조작, WebAudio로 만든 효과음. 캐릭터·적·아이템은 캔버스나 Three.js로 직접 그려서 모양과 색을 갖춘다.",
   "최고 퀄리티 기준: 실제 출시된 게임·앱처럼 보이게 만든다. 일관된 색 테마, 큰 제목과 여백, 부드러운 전환 애니메이션, 버튼 호버 효과, 피드백(효과음·파티클·흔들림·토스트)을 넣는다. 사용자가 처음 봐도 무엇을 해야 하는지 알 수 있게 조작법을 화면에 보여준다.",
+  "앱 연결: 이 앱 안에서 만든 앱들은 UG 라는 연결 기능을 쓸 수 있다. UG.share('키', 값)으로 다른 앱과 데이터 공유(저장도 됨), UG.get('키')로 읽기, UG.on('키', function(값){})으로 바뀔 때마다 받기, UG.send('앱 제목', 데이터)로 특정 앱에 메시지, UG.onMessage(function(데이터, 보낸앱){})로 받기, UG.open('앱 제목')으로 다른 앱 열기, UG.apps()로 앱 목록. 앱 제목은 <title>이다. 사용자가 앱끼리 연결·공유·연동을 원하면 이것을 쓰고, 항상 if(window.UG)로 확인한 뒤 쓴다. 이미 있는 앱과 연결하라고 하면 그 앱이 쓰는 키 이름을 맞춘다.",
   "코드 규칙(오류 방지): 모든 변수는 사용 전에 선언, 존재하지 않는 함수 호출 금지, DOM 요소는 만든 뒤에 사용, requestAnimationFrame 루프 하나로 갱신, 코드 끝까지 괄호를 정확히 닫는다.",
   "게임·앱·웹페이지처럼 화면으로 볼 것은 혼자 돌아가는 .html 파일 하나로 만든다. 파일 블록 밖에는 짧은 설명만 쓴다. 파일이 필요 없는 대화에는 파일 블록을 쓰지 않는다."
 ].join("\n");
@@ -133,8 +134,44 @@ var SYS=[
 function scroll(){log.scrollTop=log.scrollHeight;}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 
+
+// =====================================================================
+// 🔗 앱 연결 — ugly gpt가 만든 앱끼리 데이터·메시지를 주고받는 통로
+//    앱 안에서 쓰는 법:  UG.share('키', 값)  UG.get('키')  UG.on('키', 함수)
+//                       UG.send('앱 이름', 데이터)  UG.onMessage(함수)  UG.open('앱 이름')  UG.apps()
+// =====================================================================
+var UG_BRIDGE='\x3cscript>(function(){if(window.UG)return;var id=Math.random().toString(36).slice(2),title=document.title||"앱",S={},L={},M=[],host=window.parent!==window;'+
+'function post(m){m.__ug=1;m.from=title;m.id=id;try{parent.postMessage(m,"*")}catch(e){}}'+
+'function fire(k,v){(L[k]||[]).concat(L["*"]||[]).forEach(function(f){try{f(v,k)}catch(e){}})}'+
+'function ls(){try{return JSON.parse(localStorage.getItem("ug-shared")||"{}")}catch(e){return{}}}'+
+'window.addEventListener("message",function(e){var d=e.data;if(!d||!d.__ugHost)return;'+
+'if(d.type==="state"){S=d.data||{};for(var k in S)fire(k,S[k])}'+
+'if(d.type==="set"){S[d.key]=d.value;if(d.id!==id)fire(d.key,d.value)}'+
+'if(d.type==="msg"&&d.id!==id&&(!d.to||d.to==="*"||d.to===title))M.forEach(function(f){try{f(d.data,d.from)}catch(e){}})});'+
+'if(!host)S=ls();'+
+'window.UG={share:function(k,v){S[k]=v;fire(k,v);if(host)post({type:"set",key:k,value:v});else{try{var a=ls();a[k]=v;localStorage.setItem("ug-shared",JSON.stringify(a))}catch(e){}}},'+
+'get:function(k){return k==null?S:S[k]},on:function(k,f){(L[k]=L[k]||[]).push(f);if(k!=="*"&&k in S)f(S[k],k)},'+
+'send:function(to,data){post({type:"msg",to:to,data:data})},onMessage:function(f){M.push(f)},'+
+'open:function(t){post({type:"open",title:t})},apps:function(){return S.__apps||[]},name:title};'+
+'post({type:"hello"})})();<\/script>';
+function ugWrap(html){
+  if(/window\.UG\)return;var id=/.test(html))return html;
+  return /<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,function(m){return m+UG_BRIDGE;}):UG_BRIDGE+html;
+}
+var UGS=(function(){try{return JSON.parse(localStorage.getItem('ug-shared')||'{}')}catch(e){return {}}})();
+function ugSave(){try{localStorage.setItem('ug-shared',JSON.stringify(UGS));}catch(e){}}
+function ugFrames(){return [].filter.call(document.querySelectorAll('iframe'),function(f){return f.id!=='tester';});}
+function ugBroadcast(m){m.__ugHost=1;ugFrames().forEach(function(f){try{f.contentWindow.postMessage(m,'*');}catch(e){}});}
+window.addEventListener('message',function(e){
+  var d=e.data;if(!d||!d.__ug)return;
+  if(d.type==='hello'){UGS.__apps=loadApps().map(function(a){return a.title;});try{e.source.postMessage({__ugHost:1,type:'state',data:UGS},'*');}catch(_){}}
+  else if(d.type==='set'&&typeof d.key==='string'&&d.key!=='__apps'){UGS[d.key]=d.value;ugSave();ugBroadcast({type:'set',key:d.key,value:d.value,id:d.id});}
+  else if(d.type==='msg'){ugBroadcast({type:'msg',data:d.data,from:d.from,to:d.to,id:d.id});}
+  else if(d.type==='open'){var a=loadApps().filter(function(x){return x.title===d.title;})[0];if(a)openStage(a.html);}
+});
+
 var stage=document.getElementById('stage'), back=document.getElementById('back');
-function openStage(html){stage.srcdoc=html;stage.style.display='block';back.style.display='block';setTimeout(function(){stage.focus();},80);}
+function openStage(html){stage.srcdoc=ugWrap(html);stage.style.display='block';back.style.display='block';setTimeout(function(){stage.focus();},80);}
 function closeStage(){stage.srcdoc='';stage.style.display='none';back.style.display='none';input.focus();}
 back.onclick=closeStage;
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&stage.style.display==='block')closeStage();});
@@ -164,10 +201,13 @@ function showMy(){
     var t=el('b',null,x.title);r.appendChild(t);
     r.appendChild(el('small',null,new Date(x.time).toLocaleDateString()));
     var o=el('button','go','열기');o.onclick=function(){document.getElementById('myPanel').style.display='none';openStage(x.html);};
-    var d=el('button',null,'다운로드');d.onclick=function(){download(x.name||'index.html',x.html);};
+    var d=el('button',null,'다운로드');d.onclick=function(){download(x.name||'index.html',ugWrap(x.html));};
     var del=el('button',null,'삭제');del.onclick=function(){var a=loadApps();a.splice(i,1);saveApps(a);showMy();};
     r.appendChild(o);r.appendChild(d);r.appendChild(del);list.appendChild(r);
   });
+  var sh=Object.keys(UGS).filter(function(k){return k!=='__apps';});
+  list.appendChild(el('div','note','🔗 앱끼리 공유 중인 데이터 '+sh.length+'개'));
+  sh.forEach(function(k){var r=el('div','row');r.appendChild(el('b',null,k));var v=JSON.stringify(UGS[k]);r.appendChild(el('small',null,(v||'').slice(0,40)));var x=el('button',null,'지우기');x.onclick=function(){delete UGS[k];ugSave();ugBroadcast({type:'set',key:k,value:undefined});showMy();};r.appendChild(x);list.appendChild(r);});
   document.getElementById('myPanel').style.display='flex';
 }
 document.getElementById('myBtn').onclick=showMy;
@@ -189,12 +229,12 @@ function fileCard(name,body,done){
     var big=el('button','dl','⛶ 크게'), dl=el('button',null,'다운로드'), cd=el('button',null,'</> 코드');
     var pre=el('pre','code',body);
     big.onclick=function(){openStage(body);};
-    dl.onclick=function(){download(name,body);};
+    dl.onclick=function(){download(name,ugWrap(body));};
     cd.onclick=function(){pre.classList.toggle('on');};
     h.appendChild(big);h.appendChild(dl);h.appendChild(cd);
     var fr=document.createElement('iframe');
     fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock allow-modals allow-forms allow-popups allow-downloads');
-    fr.srcdoc=body;
+    fr.srcdoc=ugWrap(body);
     box.appendChild(h);box.appendChild(fr);box.appendChild(pre);
     addApp(name,body);
     return box;
@@ -356,7 +396,7 @@ function testHTML(html){
     var src=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,function(x){return x+hook;}):hook+html;
     function on(e){if(e.data&&e.data.__t===key&&errs.indexOf(e.data.e)<0&&errs.length<5)errs.push(String(e.data.e));}
     window.addEventListener('message',on);
-    tester.srcdoc=src;
+    tester.srcdoc=ugWrap(src);
     setTimeout(function(){
       // 키 입력·클릭도 한 번씩 넣어서 시작 후 오류까지 확인
       try{tester.contentWindow.postMessage('noop','*');}catch(_){}
@@ -395,7 +435,7 @@ async function polish(spec,userText){
   render(box,out2,true);
   history.push({role:'user',content:'(자동) 기능·디자인 다듬기'});
   history.push({role:'assistant',content:out2});
-  try{await autoFix(box);}catch(_){}
+  if(CFG.autofix){try{await autoFix(box);}catch(_){}}
 }
 async function autoFix(a){
   for(var round=1;round<=1&&!stopped;round++){
@@ -468,7 +508,7 @@ document.getElementById('best').textContent='최고 '+best;
 function init(){/* 게임 상태 초기화 */}
 function update(dt){/* 게임 로직: 이동, 충돌, 점수, 난이도 상승. 죽으면 gameOver() */}
 function draw(){g.clearRect(0,0,W,H);g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}/* 배경·캐릭터·적·아이템 그리기 */drawParts();g.restore()}
-function gameOver(){state='over';shake=12;if(score>best){best=score;LS.s('best',best)}document.getElementById('best').textContent='최고 '+best;document.getElementById('final').textContent='점수 '+score;document.getElementById('over').classList.remove('hide');beep(150,.4,'sawtooth')}
+function gameOver(){state='over';shake=12;if(score>best){best=score;LS.s('best',best)}if(window.UG){UG.share('점수.'+document.title,score);UG.share('최고점수.'+document.title,best)}document.getElementById('best').textContent='최고 '+best;document.getElementById('final').textContent='점수 '+score;document.getElementById('over').classList.remove('hide');beep(150,.4,'sawtooth')}
 function begin(){init();setScore(0);paused=false;state='play';['start','over','pause'].forEach(id=>document.getElementById(id).classList.add('hide'))}
 document.getElementById('play').onclick=begin;document.getElementById('again').onclick=begin;
 let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(state==='play'&&!paused)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
@@ -499,7 +539,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0
 <div id="toast"></div>
 \x3cscript>
 const $=s=>document.querySelector(s);
-const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(window.UG)UG.share(k,v)}};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
 function render(){/* 데이터로 화면 다시 그리기 */}
 render();
@@ -674,6 +714,14 @@ CB.APPS={
 "cv.onpointerdown=e=>{dn=true;hist.push(x.getImageData(0,0,cv.width,cv.height));if(hist.length>30)hist.shift();const[p,q]=pos(e);x.beginPath();x.moveTo(p,q)};cv.onpointermove=e=>{if(!dn)return;const[p,q]=pos(e);x.lineCap='round';x.lineJoin='round';x.lineWidth=+$('#sz').value;x.strokeStyle=er?'#fff':$('#col').value;x.lineTo(p,q);x.stroke()};addEventListener('pointerup',()=>dn=false);\n"+
 "$('#er').onclick=()=>{er=!er;$('#er').className=er?'':'ghost'};$('#un').onclick=()=>{const h=hist.pop();if(h)x.putImageData(h,0,0)};$('#cl').onclick=()=>{hist.push(x.getImageData(0,0,cv.width,cv.height));x.clearRect(0,0,cv.width,cv.height)};\n"+
 "$('#sv').onclick=()=>{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='그림.png';a.click();toast('저장했어요')};\nfunction render(){}"},
+  hub:{name:'연결 허브',words:['허브','대시보드','연결 앱','기록 모음','점수 모음','공유 데이터'],html:
+"<section class=\"card\"><b>🔗 다른 앱들이 공유한 데이터</b><p class=\"muted\">게임 점수, 할 일, 메모 등 내 앱들이 UG.share 로 보낸 값이 실시간으로 모여요.</p><div id=\"hub\"></div></section><section class=\"card\"><b>📱 내 앱 열기</b><div id=\"apps\" class=\"row\" style=\"flex-wrap:wrap;margin-top:8px\"></div></section><section class=\"card\"><b>✉ 다른 앱에 메시지 보내기</b><div class=\"row\" style=\"margin-top:8px\"><input id=\"to\" placeholder=\"받을 앱 제목 (* = 전체)\" value=\"*\" style=\"max-width:200px\"><input id=\"msg\" placeholder=\"보낼 내용\"><button id=\"snd\">보내기</button></div><div id=\"inbox\" class=\"muted\" style=\"margin-top:8px\"></div></section>",js:
+"const S=document.createElement('style');S.textContent='.kv{display:flex;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);margin-top:8px;animation:up .25s}.kv b{min-width:140px}.kv span{flex:1;color:var(--sub);word-break:break-all}';document.head.appendChild(S);\n"+
+"function show(v){if(Array.isArray(v))return v.length+'개: '+v.slice(0,5).map(x=>typeof x==='object'?(x.t||x.title||JSON.stringify(x)):x).join(', ');if(v&&typeof v==='object')return JSON.stringify(v).slice(0,120);return String(v)}\n"+
+"function render(){const box=$('#hub');box.innerHTML='';if(!window.UG){box.innerHTML='<p class=muted>ugly gpt 안에서 열어야 연결돼요</p>';return}const all=UG.get()||{};const ks=Object.keys(all).filter(k=>k!=='__apps'&&all[k]!==undefined);if(!ks.length)box.innerHTML='<p class=muted>아직 공유된 데이터가 없어요. 게임을 한 판 하거나 할 일 앱을 써 보세요.</p>';ks.forEach(k=>{const r=document.createElement('div');r.className='kv';const b=document.createElement('b');b.textContent=k;const sp=document.createElement('span');sp.textContent=show(all[k]);r.append(b,sp);box.appendChild(r)});\n"+
+"const ap=$('#apps');ap.innerHTML='';(UG.apps()||[]).forEach(t=>{if(t===document.title)return;const b=document.createElement('button');b.className='ghost';b.textContent=t;b.onclick=()=>UG.open(t);ap.appendChild(b)})}\n"+
+"if(window.UG){UG.on('*',()=>render());UG.onMessage((d,from)=>{$('#inbox').textContent='받음 ← '+from+': '+show(d);toast('메시지 도착: '+from)})}\n"+
+"$('#snd').onclick=()=>{if(!window.UG)return;UG.send($('#to').value||'*',$('#msg').value);toast('보냈어요');$('#msg').value=''};\nsetTimeout(render,300);render();"},
   random:{name:'랜덤 뽑기',words:['뽑기 앱','룰렛','추첨','랜덤 뽑','제비뽑기','사다리','주사위 앱'],html:
 "<section class=\"card\"><p class=\"muted\">후보를 한 줄에 하나씩 적어요</p><textarea id=\"c\" rows=\"6\">짜장면\n짬뽕\n볶음밥\n탕수육</textarea><div class=\"row\" style=\"margin-top:10px\"><button id=\"go\">뽑기!</button><button id=\"dice\" class=\"ghost\">🎲 주사위</button><button id=\"coin\" class=\"ghost\">🪙 동전</button></div></section><section class=\"card\" style=\"text-align:center\"><div id=\"res\" style=\"font-size:48px;font-weight:800;min-height:70px\">?</div><div id=\"his\" class=\"muted\"></div></section>",js:
 "let H=store.get('picks',[]);function spin(list,done){let n=0;const iv=setInterval(()=>{$('#res').textContent=list[Math.floor(Math.random()*list.length)];if(++n>18){clearInterval(iv);const r=list[Math.floor(Math.random()*list.length)];$('#res').textContent=r;H.unshift(r);H=H.slice(0,10);store.set('picks',H);render();done&&done(r)}},60)}\n"+
@@ -734,7 +782,7 @@ CB.RULES=[
 ];
 CB.HELP=function(){
   var g=[],a=[];for(var k in CB.GAMES)g.push(CB.GAMES[k].name);for(var k2 in CB.APPS)a.push(CB.APPS[k2].name);
-  return '코드 전용 모드에서 할 수 있는 것:\n\n🎮 게임 만들기: '+g.join(', ')+'\n🧰 앱 만들기: '+a.join(', ')+'\n📜 로블록스 스크립트: 점프, 속도, 킬파트, 텔레포트, 리더스탯, 코인, 문, 회복, 데미지, 낮밤, 체크포인트, 움직이는 발판\n🔢 계산: "12*(3+4)" 처럼 식 입력\n📅 시간·날짜, 🎲 주사위·동전·"A, B, C 중에 골라"\n\n색(빨간/파란/보라…)이나 "빠르게/느리게/어렵게"를 같이 말하면 그렇게 만들어. 만든 다음 "더 빠르게", "초록색으로" 처럼 말하면 고쳐 줘.';
+  return '코드 전용 모드에서 할 수 있는 것:\n\n🎮 게임 만들기: '+g.join(', ')+'\n🧰 앱 만들기: '+a.join(', ')+'\n📜 로블록스 스크립트: 점프, 속도, 킬파트, 텔레포트, 리더스탯, 코인, 문, 회복, 데미지, 낮밤, 체크포인트, 움직이는 발판\n🔢 계산: "12*(3+4)" 처럼 식 입력\n📅 시간·날짜, 🎲 주사위·동전·"A, B, C 중에 골라"\n\n🔗 앱 연결: 만든 게임 점수·앱 데이터는 자동으로 공유돼요. \"연결 허브 만들어줘\" 하면 한눈에 볼 수 있어요.\n\n색(빨간/파란/보라…)이나 "빠르게/느리게/어렵게"를 같이 말하면 그렇게 만들어. 만든 다음 "더 빠르게", "초록색으로" 처럼 말하면 고쳐 줘.';
 };
 
 // ---------- 6. 두뇌 본체 ----------
@@ -819,7 +867,7 @@ async function go(){
     history.push({role:'user',content:wantApp?text+APPRULE:text});
   }
   var specBox=null, specText='';
-  if(wantApp&&!isEdit){
+  if(wantApp&&!isEdit&&CFG.plan){
     specBox=document.createElement('details');specBox.className='spec';
     var sm=el('summary',null,'📋 기획하는 중...');specBox.appendChild(sm);
     var sb=el('div','specbody','');specBox.appendChild(sb);msgs.appendChild(specBox);scroll();
@@ -853,8 +901,8 @@ async function go(){
   MODE_SYS=wantCode?SYS:CHAT_SYS;
   // 생각: 앱·코드는 신중하게(생각 켬), 대화는 재빠르게(생각 끔)
   THINK=CAN_THINK&&wantCode;
-  if(!specBox)MAXOUT=wantCode?(THINK?8000:6000):900;
-  TEMP=wantApp?0.2:0.5;EXPECT=isEdit?Math.max(3000,lastApp.body.length):9000;
+  if(!specBox)MAXOUT=wantCode?(THINK?8000:6000):CFG.chatLen;
+  TEMP=wantApp?0.2:CFG.temp;EXPECT=isEdit?Math.max(3000,lastApp.body.length):9000;
   var a=el('div','m a wait','생각하는 중...');a.__wantApp=wantApp;msgs.appendChild(a);scroll();
   busy=true;stopped=false;setGenerating(true);
   if(specBox)EXPECT=12000;
@@ -913,8 +961,8 @@ async function go(){
     if(stopped)a.appendChild(el('div','note','(멈춤)'));
     else if(failed||unclosed(out))a.appendChild(el('div','note','(끝까지 못 썼어요. "이어서"라고 말하면 계속해요)'));
     history.push({role:'assistant',content:out});
-    if(!stopped&&!failed){try{await autoFix(a);}catch(_){}
-      if(specBox&&MODE==='hq'&&!stopped){try{await polish(specText,text);}catch(_){}}}
+    if(!stopped&&!failed){if(CFG.autofix){try{await autoFix(a);}catch(_){}}
+      if(specBox&&MODE==='hq'&&CFG.polish&&!stopped){try{await polish(specText,text);}catch(_){}}}
   }else if(stopped){
     a.className='m a note';a.textContent='(멈춤)';history.pop();
   }else if(a.className.indexOf('note')<0){
@@ -978,6 +1026,121 @@ send.addEventListener('click',go);
   });
   if(window.__uglyCustom)msg.textContent='지금 내가 고친 버전으로 실행 중이에요. 망가지면 ↺ 원래대로 (또는 주소 끝에 #original).';
 })();
+
+// =====================================================================
+// ⚙ 설정 — 이름·로고·색·글자·AI 지시문·기능·연결을 화면에서 바꾸기
+// =====================================================================
+var CFG_KEY='ugly-cfg';
+var CFG_DEF={
+  name:'ugly gpt', logo:'', greet:'무엇을 도와드릴까요?', foot:'ugly gpt는 실수를 할 수 있습니다. 근데 못생겼습니다.', ph:'무엇이든 물어보세요',
+  bg:'#212121', panel:'#303030', userBubble:'#303030', text:'#ececec', accent:'#ececec', font:16, width:768,
+  chatSys:'', appSys:'', plan:true, polish:true, autofix:true, chatLen:900, temp:0.5,
+  extraRules:''
+};
+var CFG=(function(){try{var c=JSON.parse(localStorage.getItem(CFG_KEY)||'{}');var o=JSON.parse(JSON.stringify(CFG_DEF));for(var k in c)o[k]=c[k];return o;}catch(e){return JSON.parse(JSON.stringify(CFG_DEF));}})();
+var ORIG={CHAT_SYS:CHAT_SYS,SYS:SYS};
+function saveCfg(){try{localStorage.setItem(CFG_KEY,JSON.stringify(CFG));}catch(e){}}
+
+function applyCfg(){
+  document.title=CFG.name;
+  var brand=document.getElementById('brand');
+  // 이름
+  for(var i=0;i<brand.childNodes.length;i++){var n=brand.childNodes[i];if(n.nodeType===3&&n.textContent.trim()){n.textContent=CFG.name+' ';break;}}
+  var et=document.querySelector('#empty .t');if(et)et.textContent=CFG.greet;
+  document.getElementById('foot').textContent=CFG.foot;
+  document.getElementById('in').placeholder=CFG.ph;
+  // 로고
+  [['#brand',26],['#empty',64]].forEach(function(p){
+    var host=document.querySelector(p[0]);if(!host)return;
+    var svg=host.querySelector('svg'), img=host.querySelector('img.cfglogo');
+    if(CFG.logo){if(!img){img=document.createElement('img');img.className='cfglogo';img.width=p[1];img.height=p[1];img.style.cssText='border-radius:8px;object-fit:cover';host.insertBefore(img,host.firstChild);}img.src=CFG.logo;if(svg)svg.style.display='none';}
+    else{if(img)img.remove();if(svg)svg.style.display='';}
+  });
+  // 색·글자
+  var st=document.getElementById('cfgStyle');if(!st){st=document.createElement('style');st.id='cfgStyle';document.head.appendChild(st);}
+  st.textContent='html,body,#top,#bar{background:'+CFG.bg+'!important;color:'+CFG.text+'}'+
+    '#pill,#modeMenu,#myPanel .box{background:'+CFG.panel+'!important}'+
+    '.u{background:'+CFG.userBubble+'!important}'+
+    '#send{background:'+CFG.accent+'!important}'+
+    'body,#in{font-size:'+CFG.font+'px!important}'+
+    '.wrap{max-width:'+CFG.width+'px!important}';
+  // AI 지시문
+  CHAT_SYS=CFG.chatSys.trim()||ORIG.CHAT_SYS;
+  SYS=CFG.appSys.trim()||ORIG.SYS;
+  // 코드 전용 모드 대답 추가 (한 줄에 하나: 키워드1, 키워드2 => 대답)
+  CB.RULES=CB.RULES.filter(function(r){return !r.user;});
+  CFG.extraRules.split('\n').reverse().forEach(function(line){
+    var m=line.split('=>');if(m.length<2)return;
+    var keys=m[0].split(',').map(function(s){return s.trim().toLowerCase();}).filter(Boolean), ans=m.slice(1).join('=>').trim();
+    if(keys.length&&ans)CB.RULES.unshift({k:keys,a:ans.split('||').map(function(s){return s.trim();}),user:true});
+  });
+  updateBrand&&updateBrand();
+}
+
+// ---------- 설정 창 UI ----------
+(function(){
+  var css=document.createElement('style');
+  css.textContent='#cfgBtn{border:1px solid #424242;border-radius:999px;padding:6px 12px;background:transparent;color:inherit;font:500 13px system-ui,sans-serif;cursor:pointer;margin-right:8px}#cfgBtn:hover{background:#2f2f2f}'+
+  '#cfgPanel{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto}#cfgPanel.on{display:flex}'+
+  '#cfgBox{width:100%;max-width:640px;background:#2a2a2a;color:#ececec;border-radius:18px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-size:14px}'+
+  '#cfgBox h2{margin:0 0 4px;font-size:20px;display:flex;justify-content:space-between;align-items:center}#cfgBox h3{margin:22px 0 10px;font-size:15px;color:#bdbdbd;border-top:1px solid #3a3a3a;padding-top:16px}'+
+  '.cf{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;align-items:center;margin-bottom:8px}.cf label{color:#b4b4b4;font-size:13px}'+
+  '#cfgBox input[type=text],#cfgBox input[type=password],#cfgBox input[type=number],#cfgBox textarea{width:100%;background:#1f1f1f;border:1px solid #3a3a3a;border-radius:10px;color:#ececec;padding:8px 10px;font:13px system-ui,sans-serif;outline:0}'+
+  '#cfgBox textarea{font:12px/1.5 ui-monospace,Consolas,monospace;min-height:90px;resize:vertical}#cfgBox input[type=color]{width:48px;height:30px;border:0;background:none;padding:0}'+
+  '#cfgBox button{border:0;border-radius:10px;padding:8px 12px;background:#3a3a3a;color:#ececec;cursor:pointer;font:12px system-ui,sans-serif}#cfgBox button:hover{background:#474747}#cfgBox button.pri{background:#ececec;color:#111;font-weight:700}'+
+  '.cfrow{display:flex;gap:6px;flex-wrap:wrap}.cfnote{color:#8f8f8f;font-size:12px;margin:4px 0 8px}.cftog{display:flex;align-items:center;gap:8px;margin:6px 0}';
+  document.head.appendChild(css);
+  var b=document.createElement('button');b.id='cfgBtn';b.textContent='⚙ 설정';b.title='모든 것 바꾸기';
+  var topR=document.getElementById('topR');topR.insertBefore(b,topR.firstChild);
+  var P=document.createElement('div');P.id='cfgPanel';P.innerHTML=
+  '<div id="cfgBox"><h2>⚙ 설정 <button id="cfX">닫기</button></h2><div class="cfnote">바꾸면 바로 적용되고 이 컴퓨터에 저장돼요.</div>'+
+  '<h3>🏷 이름·글자</h3>'+
+  '<div class="cf"><label>앱 이름</label><input type="text" data-k="name"></div>'+
+  '<div class="cf"><label>첫 화면 인사</label><input type="text" data-k="greet"></div>'+
+  '<div class="cf"><label>입력창 안내</label><input type="text" data-k="ph"></div>'+
+  '<div class="cf"><label>아래 문구</label><input type="text" data-k="foot"></div>'+
+  '<div class="cf"><label>로고 이미지</label><div class="cfrow"><input type="file" id="cfLogo" accept="image/*"><button id="cfLogoX">기본 로고로</button></div></div>'+
+  '<h3>🎨 색·크기</h3>'+
+  '<div class="cf"><label>배경</label><input type="color" data-k="bg"></div>'+
+  '<div class="cf"><label>입력창·메뉴</label><input type="color" data-k="panel"></div>'+
+  '<div class="cf"><label>내 말풍선</label><input type="color" data-k="userBubble"></div>'+
+  '<div class="cf"><label>글자 색</label><input type="color" data-k="text"></div>'+
+  '<div class="cf"><label>보내기 버튼</label><input type="color" data-k="accent"></div>'+
+  '<div class="cf"><label>글자 크기</label><input type="number" data-k="font" min="11" max="26"></div>'+
+  '<div class="cf"><label>대화 폭(px)</label><input type="number" data-k="width" min="400" max="1600" step="20"></div>'+
+  '<h3>🤖 AI 행동</h3>'+
+  '<div class="cftog"><input type="checkbox" data-k="plan" id="t1"><label for="t1">앱 만들기 전에 기획서 쓰기</label></div>'+
+  '<div class="cftog"><input type="checkbox" data-k="polish" id="t2"><label for="t2">다 만든 뒤 기능·디자인 다듬기 (고퀄 모드)</label></div>'+
+  '<div class="cftog"><input type="checkbox" data-k="autofix" id="t3"><label for="t3">만든 앱 오류 자동 검사·수정</label></div>'+
+  '<div class="cf"><label>대화 답 길이</label><input type="number" data-k="chatLen" min="100" max="4000" step="100"></div>'+
+  '<div class="cf"><label>창의성 (0~1.5)</label><input type="number" data-k="temp" min="0" max="1.5" step="0.1"></div>'+
+  '<div class="cfnote">대화 지시문 (비우면 기본값)</div><textarea data-k="chatSys" id="cfChat"></textarea>'+
+  '<div class="cfnote">앱·코드 만들 때 지시문 (비우면 기본값)</div><textarea data-k="appSys" id="cfApp" style="min-height:140px"></textarea>'+
+  '<div class="cfrow" style="margin-top:6px"><button id="cfShowDef">기본 지시문 불러와서 고치기</button></div>'+
+  '<h3>🧩 코드 전용 모드 대답 추가</h3>'+
+  '<div class="cfnote">한 줄에 하나씩: <code>키워드1, 키워드2 =&gt; 대답</code> · 대답을 여러 개 주려면 <code>||</code> 로 나눠요.<br>예) 학교, 숙제 =&gt; 숙제는 미리미리! || 오늘 숙제 뭐야?</div><textarea data-k="extraRules" placeholder="좋아하는 게임 => 나는 로블록스!"></textarea>'+
+  '<h3>💾 설정 파일</h3><div class="cfrow"><button id="cfExp">설정 내보내기</button><button id="cfImp">설정 불러오기</button><input type="file" id="cfImpF" accept=".json" style="display:none"><button id="cfReset">전부 처음대로</button></div>'+
+  '</div>';
+  document.body.appendChild(P);
+  function getK(k){return CFG[k];}
+  function setK(k,v){CFG[k]=v;}
+  function fill(){P.querySelectorAll('[data-k]').forEach(function(e){var v=getK(e.dataset.k);if(e.type==='checkbox')e.checked=!!v;else e.value=v==null?'':v;});}
+  P.querySelectorAll('[data-k]').forEach(function(e){e.addEventListener(e.type==='checkbox'||e.type==='color'?'input':'input',function(){
+    var v=e.type==='checkbox'?e.checked:(e.type==='number'?+e.value:e.value);setK(e.dataset.k,v);saveCfg();applyCfg();});});
+  b.onclick=function(){fill();P.classList.add('on');};
+  document.getElementById('cfX').onclick=function(){P.classList.remove('on');};
+  P.addEventListener('click',function(e){if(e.target===P)P.classList.remove('on');});
+  document.getElementById('cfLogo').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){
+    var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=cv.height=128;var x=cv.getContext('2d');var s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);CFG.logo=cv.toDataURL('image/png');saveCfg();applyCfg();};im.src=r.result;};r.readAsDataURL(f);};
+  document.getElementById('cfLogoX').onclick=function(){CFG.logo='';saveCfg();applyCfg();};
+  document.getElementById('cfShowDef').onclick=function(){if(!CFG.chatSys)CFG.chatSys=ORIG.CHAT_SYS;if(!CFG.appSys)CFG.appSys=ORIG.SYS;saveCfg();fill();};
+  document.getElementById('cfExp').onclick=function(){var c=JSON.parse(JSON.stringify(CFG));download('ugly-gpt-설정.json',JSON.stringify(c,null,2));};
+  document.getElementById('cfImp').onclick=function(){document.getElementById('cfImpF').click();};
+  document.getElementById('cfImpF').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){try{var c=JSON.parse(t);for(var k in c)CFG[k]=c[k];saveCfg();applyCfg();fill();}catch(x){}});};
+  document.getElementById('cfReset').onclick=function(){var r=document.getElementById('cfReset');if(r.dataset.ok!=='1'){r.dataset.ok='1';r.textContent='정말? 한 번 더';setTimeout(function(){r.dataset.ok='';r.textContent='전부 처음대로';},2500);return;}CFG=JSON.parse(JSON.stringify(CFG_DEF));saveCfg();applyCfg();fill();};
+})();
+applyCfg();
+
 boot();
 </script>
 </body>
