@@ -18,9 +18,10 @@ Claude 없이 **내 컴퓨터에서 혼자 돌아가는 AI**. 대화하고, 스�
 - ■ 답하는 중간에 멈추기
 
 ## 윈도우 프로그램
-[Releases](../../releases)에서 받기
-- **ugly-gpt-windows.zip** — 브라우저 엔진 내장 (약 160MB)
-- **ugly-gpt-light-windows.zip** — 가벼운 버전, 윈도우 WebView2 사용 (약 3MB)
+- **[ugly-gpt-light-windows.zip](download/ugly-gpt-light-windows.zip)** — 가벼운 버전, 윈도우 WebView2 사용 (약 3MB) → 들어가서 오른쪽 위 다운로드 버튼
+- **ugly-gpt-windows.zip** — 브라우저 엔진 내장 (약 160MB) → [Releases](../../releases)
+
+압축을 풀고 `ugly gpt.exe` 실행. 처음에 보안 경고가 뜨면 **추가 정보 → 실행**.
 
 ## 폴더
 - `index.html` — 웹 버전 (GitHub Pages)
