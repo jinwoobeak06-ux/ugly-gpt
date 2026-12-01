@@ -89,7 +89,7 @@
 </head>
 <body>
 <div id="load"></div>
-<div id="top"><div id="brand" title="AI 모드 바꾸기"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span><span>▾</span></div><div id="modeMenu"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div><div class="mi" data-m="code"><b>🧩 코드 전용</b><small>AI 모델 없음 · 다운로드 없이 바로 · 코드에 적힌 규칙과 틀로만 대답</small></div></div><div id="topR"><button id="codeBtn" title="ugly gpt의 코드를 보고 고치기">&lt;/&gt; 코드</button><button id="myBtn">내 앱</button></div></div>
+<div id="top"><div id="brand"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span></div><div id="modeMenu" style="display:none!important"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div><div class="mi" data-m="code"><b>🧩 코드 전용</b><small>AI 모델 없음 · 다운로드 없이 바로 · 코드에 적힌 규칙과 틀로만 대답</small></div></div><div id="topR"><button id="codeBtn" title="ugly gpt의 코드를 보고 고치기">&lt;/&gt; 코드</button><button id="myBtn">내 앱</button></div></div>
 <div id="myPanel"><div class="box"><h3>내 앱 <button id="myClose">닫기</button></h3><div id="myList"></div></div></div>
 <div id="codePane">
   <div id="codeHead"><b id="codeTitle">index.html</b><input id="codeFind" placeholder="찾기 (Enter)"><button id="codeApply" class="pri" title="저장하고 새로 시작">💾 적용</button><button id="codeDl">다운로드</button><button id="codeReset" title="처음 버전으로">↺ 원래대로</button><button id="codeClose">✕</button></div>
@@ -106,7 +106,8 @@
 <iframe id="stage" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-modals allow-forms allow-popups allow-downloads" style="position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;display:none;z-index:10"></iframe>
 <button id="back" style="position:fixed;top:8px;right:8px;z-index:11;display:none;padding:6px 12px;border:0;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font:13px system-ui,sans-serif;cursor:pointer">✕ 닫기 (Esc)</button>
 <script type="module">
-import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+// AI 모델 없음: 이 앱은 코드로만 작동해요
+const webllm=null;
 var MODEL="Qwen2.5-3B-Instruct-q4f16_1-MLC";
 var msgs=document.getElementById('msgs'), log=document.getElementById('log'), bar=document.getElementById('load'),
     input=document.getElementById('in'), send=document.getElementById('send'), empty=document.getElementById('empty'), emptyMsg=document.getElementById('emptyMsg');
@@ -297,7 +298,7 @@ function render(node,text,done){
   }
 }
 
-var MODE=(function(){try{return localStorage.getItem('ugly-mode')||'hq'}catch(e){return 'hq'}})();
+var MODE='code'; // 코드 전용
 var HQ={id:"Qwen3-8B-q4f16_1-MLC",name:"고퀄 8B",think:true};
 var MODELS=[
   {id:"Qwen3-4B-q4f16_1-MLC",name:"빠름 4B",think:true},
@@ -317,7 +318,7 @@ async function loadModel(m){
   },{context_window_size:CTX});
 }
 var CUR=null;
-document.getElementById('brand').onclick=function(e){e.stopPropagation();var mm=document.getElementById('modeMenu');[].forEach.call(mm.children,function(x){x.classList.toggle('sel',x.dataset.m===MODE)});mm.classList.toggle('on');};
+document.getElementById('brand').onclick=function(e){return;e.stopPropagation();var mm=document.getElementById('modeMenu');[].forEach.call(mm.children,function(x){x.classList.toggle('sel',x.dataset.m===MODE)});mm.classList.toggle('on');};
 document.addEventListener('click',function(){document.getElementById('modeMenu').classList.remove('on');});
 [].forEach.call(document.querySelectorAll('.mi'),function(x){x.onclick=function(e){e.stopPropagation();document.getElementById('modeMenu').classList.remove('on');switchMode(x.dataset.m);};});
 function updateBrand(){var t=document.getElementById('modeTag');if(t)t.textContent=CUR?(CUR.name):'';}
@@ -343,8 +344,8 @@ async function switchMode(m){
 }
 async function boot(){
   if(MODE==='code'||!navigator.gpu){
-    if(!navigator.gpu&&MODE!=='code'){MODE='code';if(empty)emptyMsg.textContent='이 컴퓨터는 WebGPU가 안 돼서 🧩 코드 전용 모드로 켰어요.';}
-    CUR={name:'코드 전용'};updateBrand();busy=false;send.disabled=false;input.focus();return;
+    
+    CUR={name:'코드 전용'};updateBrand();if(empty)emptyMsg.textContent='"도움말"이라고 쳐 보세요';busy=false;send.disabled=false;input.focus();return;
   }
   var lastErr=null, list=MODE==='hq'?[HQ].concat(MODELS):MODELS;
   for(var i=0;i<list.length;i++){
@@ -767,9 +768,9 @@ CB.ROBLOX=[
 
 // ---------- 5. 대화 규칙 ----------
 CB.RULES=[
-  {k:['안녕','하이','hi','hello','ㅎㅇ','반가'],a:['안녕! 나는 ugly gpt (코드 전용 모드)야. 뭐 만들어 줄까? 🎮','안녕하세요! 오늘은 뭐 할까요? 게임이나 앱 만들어 달라고 해 봐요.','ㅎㅇ! 심심하면 "스네이크 게임 만들어줘" 해 봐.']},
+  {k:['안녕','하이','hi','hello','ㅎㅇ','반가'],a:['안녕! 나는 ugly gpt야. 코드로만 움직여. 뭐 만들어 줄까? 🎮','안녕하세요! 오늘은 뭐 할까요? 게임이나 앱 만들어 달라고 해 봐요.','ㅎㅇ! 심심하면 "스네이크 게임 만들어줘" 해 봐.']},
   {k:['고마','감사','땡큐','thx','thanks','ㄱㅅ'],a:['천만에요! 😄','별말씀을~ 또 필요한 거 있으면 말해요.','고맙긴! 다음엔 뭐 만들까?']},
-  {k:['누구','넌 뭐','너 뭐','이름이 뭐','정체'],a:['나는 ugly gpt야. 지금은 AI 모델 없이 순수 코드로만 돌아가는 모드라, 정해진 규칙으로 대답하고 게임·앱·로블록스 스크립트를 만들어 줘.']},
+  {k:['누구','넌 뭐','너 뭐','이름이 뭐','정체'],a:['나는 ugly gpt야. AI가 아니라 순수 코드로만 돌아가. 코드에 적힌 규칙으로 대답하고 게임·앱·로블록스 스크립트를 만들어 줘.']},
   {k:['잘 지내','기분 어때','뭐해','뭐 해'],a:['코드 속에서 잘 지내고 있어! 너는?','심심해서 게임 만들 준비 중이었어. 하나 만들어 줄까?']},
   {k:['심심','지루','놀아'],a:['그럼 게임 하나 만들어 줄게! "벽돌깨기 만들어줘", "피하기 게임 만들어줘" 이런 거 어때?','심심할 땐 게임이지. 스네이크, 플래피, 슈팅, 탁구 중에 골라 봐!']},
   {k:['배고','배고파','뭐 먹','점심','저녁 메뉴'],a:['"뽑기 앱 만들어줘" 하면 메뉴 고르는 룰렛 만들어 줄게 😋','나는 코드라 못 먹지만… 라면 어때?']},
@@ -782,7 +783,7 @@ CB.RULES=[
 ];
 CB.HELP=function(){
   var g=[],a=[];for(var k in CB.GAMES)g.push(CB.GAMES[k].name);for(var k2 in CB.APPS)a.push(CB.APPS[k2].name);
-  return '코드 전용 모드에서 할 수 있는 것:\n\n🎮 게임 만들기: '+g.join(', ')+'\n🧰 앱 만들기: '+a.join(', ')+'\n📜 로블록스 스크립트: 점프, 속도, 킬파트, 텔레포트, 리더스탯, 코인, 문, 회복, 데미지, 낮밤, 체크포인트, 움직이는 발판\n🔢 계산: "12*(3+4)" 처럼 식 입력\n📅 시간·날짜, 🎲 주사위·동전·"A, B, C 중에 골라"\n\n🔗 앱 연결: 만든 게임 점수·앱 데이터는 자동으로 공유돼요. \"연결 허브 만들어줘\" 하면 한눈에 볼 수 있어요.\n\n색(빨간/파란/보라…)이나 "빠르게/느리게/어렵게"를 같이 말하면 그렇게 만들어. 만든 다음 "더 빠르게", "초록색으로" 처럼 말하면 고쳐 줘.';
+  return '내가 할 수 있는 것:\n\n🎮 게임 만들기: '+g.join(', ')+'\n🧰 앱 만들기: '+a.join(', ')+'\n📜 로블록스 스크립트: 점프, 속도, 킬파트, 텔레포트, 리더스탯, 코인, 문, 회복, 데미지, 낮밤, 체크포인트, 움직이는 발판\n🔢 계산: "12*(3+4)" 처럼 식 입력\n📅 시간·날짜, 🎲 주사위·동전·"A, B, C 중에 골라"\n\n🔗 앱 연결: 만든 게임 점수·앱 데이터는 자동으로 공유돼요. \"연결 허브 만들어줘\" 하면 한눈에 볼 수 있어요.\n\n색(빨간/파란/보라…)이나 "빠르게/느리게/어렵게"를 같이 말하면 그렇게 만들어. 만든 다음 "더 빠르게", "초록색으로" 처럼 말하면 고쳐 줘.';
 };
 
 // ---------- 6. 두뇌 본체 ----------
@@ -828,8 +829,8 @@ CB.think=function(text){
   if(m){var c=m[1].split(/,|，|\/|\s또는\s|\s아니면\s|\s|이랑|랑|하고/).map(function(s){return s.trim();}).filter(function(s){return s.length;});if(c.length>1)return '음… '+CB.pick(c)+'! 🎯';}
   // 대화 규칙
   for(var i=0;i<CB.RULES.length;i++){if(CB.has(t,CB.RULES[i].k)){var a=CB.pick(CB.RULES[i].a);return a==='__HELP__'?CB.HELP():a;}}
-  if(/\?|까\s*$|니\s*$|야\s*$|어\s*$/.test(text.trim()))return CB.pick(['그건 코드 전용 모드라 잘 몰라… 😅 대신 게임이나 앱은 만들 수 있어! "도움말"이라고 쳐 봐.','좋은 질문인데 내 규칙엔 그 답이 없어. 코드 창(</> 코드)에서 CB.RULES에 답을 추가하면 다음부터 대답할 수 있어!']);
-  return CB.pick(['그렇구나! 더 얘기해 줘.','오호~ 그래서?','ㅋㅋ 알겠어. 뭐 만들어 줄까?','음, 나는 코드 전용이라 정해진 것만 알아. "도움말" 치면 할 수 있는 걸 알려 줄게!']);
+  if(/\?|까\s*$|니\s*$|야\s*$|어\s*$/.test(text.trim()))return CB.pick(['그건 내 코드에 없어서 몰라… 😅 대신 게임이나 앱은 만들 수 있어! "도움말"이라고 쳐 봐.','좋은 질문인데 내 규칙엔 그 답이 없어. 코드 창(</> 코드)에서 CB.RULES에 답을 추가하면 다음부터 대답할 수 있어!']);
+  return CB.pick(['그렇구나! 더 얘기해 줘.','오호~ 그래서?','ㅋㅋ 알겠어. 뭐 만들어 줄까?','음, 나는 코드로만 움직여서 정해진 것만 알아. "도움말" 치면 할 수 있는 걸 알려 줄게!']);
 };
 
 async function go(){
@@ -1108,16 +1109,7 @@ function applyCfg(){
   '<div class="cf"><label>보내기 버튼</label><input type="color" data-k="accent"></div>'+
   '<div class="cf"><label>글자 크기</label><input type="number" data-k="font" min="11" max="26"></div>'+
   '<div class="cf"><label>대화 폭(px)</label><input type="number" data-k="width" min="400" max="1600" step="20"></div>'+
-  '<h3>🤖 AI 행동</h3>'+
-  '<div class="cftog"><input type="checkbox" data-k="plan" id="t1"><label for="t1">앱 만들기 전에 기획서 쓰기</label></div>'+
-  '<div class="cftog"><input type="checkbox" data-k="polish" id="t2"><label for="t2">다 만든 뒤 기능·디자인 다듬기 (고퀄 모드)</label></div>'+
-  '<div class="cftog"><input type="checkbox" data-k="autofix" id="t3"><label for="t3">만든 앱 오류 자동 검사·수정</label></div>'+
-  '<div class="cf"><label>대화 답 길이</label><input type="number" data-k="chatLen" min="100" max="4000" step="100"></div>'+
-  '<div class="cf"><label>창의성 (0~1.5)</label><input type="number" data-k="temp" min="0" max="1.5" step="0.1"></div>'+
-  '<div class="cfnote">대화 지시문 (비우면 기본값)</div><textarea data-k="chatSys" id="cfChat"></textarea>'+
-  '<div class="cfnote">앱·코드 만들 때 지시문 (비우면 기본값)</div><textarea data-k="appSys" id="cfApp" style="min-height:140px"></textarea>'+
-  '<div class="cfrow" style="margin-top:6px"><button id="cfShowDef">기본 지시문 불러와서 고치기</button></div>'+
-  '<h3>🧩 코드 전용 모드 대답 추가</h3>'+
+  '<h3>💬 대답 추가</h3>'+
   '<div class="cfnote">한 줄에 하나씩: <code>키워드1, 키워드2 =&gt; 대답</code> · 대답을 여러 개 주려면 <code>||</code> 로 나눠요.<br>예) 학교, 숙제 =&gt; 숙제는 미리미리! || 오늘 숙제 뭐야?</div><textarea data-k="extraRules" placeholder="좋아하는 게임 => 나는 로블록스!"></textarea>'+
   '<h3>💾 설정 파일</h3><div class="cfrow"><button id="cfExp">설정 내보내기</button><button id="cfImp">설정 불러오기</button><input type="file" id="cfImpF" accept=".json" style="display:none"><button id="cfReset">전부 처음대로</button></div>'+
   '</div>';
@@ -1133,7 +1125,6 @@ function applyCfg(){
   document.getElementById('cfLogo').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){
     var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=cv.height=128;var x=cv.getContext('2d');var s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);CFG.logo=cv.toDataURL('image/png');saveCfg();applyCfg();};im.src=r.result;};r.readAsDataURL(f);};
   document.getElementById('cfLogoX').onclick=function(){CFG.logo='';saveCfg();applyCfg();};
-  document.getElementById('cfShowDef').onclick=function(){if(!CFG.chatSys)CFG.chatSys=ORIG.CHAT_SYS;if(!CFG.appSys)CFG.appSys=ORIG.SYS;saveCfg();fill();};
   document.getElementById('cfExp').onclick=function(){var c=JSON.parse(JSON.stringify(CFG));download('ugly-gpt-설정.json',JSON.stringify(c,null,2));};
   document.getElementById('cfImp').onclick=function(){document.getElementById('cfImpF').click();};
   document.getElementById('cfImpF').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){try{var c=JSON.parse(t);for(var k in c)CFG[k]=c[k];saveCfg();applyCfg();fill();}catch(x){}});};
