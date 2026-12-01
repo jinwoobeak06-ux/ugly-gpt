@@ -1,0 +1,9 @@
+{
+  "name": "ugly-gpt",
+  "productName": "ugly gpt",
+  "version": "1.0.0",
+  "description": "ugly gpt - 혼자 돌아가는 AI",
+  "main": "main.js",
+  "author": "Gunwoo",
+  "license": "MIT"
+}

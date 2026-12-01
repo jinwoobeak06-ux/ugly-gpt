@@ -1,0 +1,30 @@
+# ugly gpt
+
+<img src="icon.png" width="96" align="right">
+
+Claude 없이 **내 컴퓨터에서 혼자 돌아가는 AI**. 대화하고, 스크립트를 짜고, 게임·앱을 만들어서 바로 실행해 줘요.
+
+## 바로 써보기
+👉 **https://jinwoobeak06-ux.github.io/ugly-gpt/** (Chrome / Edge 최신 버전)
+
+처음 한 번은 AI 모델을 내려받아요(고퀄 약 5GB / 빠름 약 2.5GB). 그다음부터는 바로 켜져요.
+
+## 기능
+- 💬 무엇이든 대화
+- 📜 스크립트·코드 파일 만들기 + 다운로드
+- 🎮 게임·앱 만들기 → 대화창 안에서 바로 실행 (기획 → 제작 → 다듬기 → 오류 자동 수정)
+- 📱 내 앱: 만든 앱 저장·다시 열기·다운로드
+- 💎 고퀄(Qwen3 8B) / ⚡ 빠름(Qwen3 4B) 모드
+- ■ 답하는 중간에 멈추기
+
+## 윈도우 프로그램
+[Releases](../../releases)에서 받기
+- **ugly-gpt-windows.zip** — 브라우저 엔진 내장 (약 160MB)
+- **ugly-gpt-light-windows.zip** — 가벼운 버전, 윈도우 WebView2 사용 (약 3MB)
+
+## 폴더
+- `index.html` — 웹 버전 (GitHub Pages)
+- `desktop/` — 윈도우 프로그램(Electron) 소스
+
+## 필요 사항
+WebGPU를 지원하는 그래픽카드 (고퀄 모드는 그래픽 메모리 8GB 이상 권장)

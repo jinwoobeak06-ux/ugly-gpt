@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ugly gpt</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#212121;color:#ececec;font:16px/1.7 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  #top{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#212121;z-index:9}
+  #brand{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;font-size:18px;font-weight:600;color:#ececec;cursor:default}
+  #brand:hover{background:#2f2f2f}
+  #brand span{color:#9b9b9b;font-size:14px;font-weight:400}
+  #modeTag{font-size:12px!important;background:#2f2f2f;border-radius:6px;padding:1px 7px}
+  #modeMenu{display:none;position:fixed;top:52px;left:14px;background:#2f2f2f;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:15;min-width:280px}
+  #modeMenu.on{display:block}
+  .mi{padding:10px 12px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column}
+  .mi:hover{background:#3a3a3a}.mi small{color:#9b9b9b;font-size:12px}
+  .mi.sel b::after{content:'  ✓';color:#9b9b9b}
+  #log{position:fixed;top:56px;left:0;right:0;bottom:118px;overflow-y:auto;padding:16px 16px 10px}
+  #log::-webkit-scrollbar{width:8px}#log::-webkit-scrollbar-thumb{background:#424242;border-radius:4px}
+  .wrap{max-width:768px;margin:0 auto}
+  .m{margin:0 0 26px;white-space:pre-wrap;word-break:break-word}
+  .u{margin-left:auto;max-width:70%;width:fit-content;background:#303030;padding:10px 18px;border-radius:22px}
+  .a{max-width:100%;display:block}
+  .a.wait{color:#9b9b9b;animation:blink 1.4s ease-in-out infinite}
+  @keyframes blink{50%{opacity:.45}}
+  .file{margin:12px 0;border-radius:12px;overflow:hidden;background:#171717;white-space:normal;border:1px solid #2f2f2f}
+  .fh{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#2f2f2f;font-size:12px;color:#b4b4b4}
+  .fh b{flex:1;font-family:ui-monospace,Consolas,monospace;font-weight:500;color:#cfcfcf;overflow:hidden;text-overflow:ellipsis}
+  .fh button{border:0;border-radius:8px;padding:5px 10px;background:transparent;color:#cfcfcf;cursor:pointer;font:12px system-ui,sans-serif}
+  .fh button:hover{background:#424242}
+  .fh button.dl{background:#ececec;color:#0d0d0d;font-weight:600}
+  .fh button.dl:hover{background:#fff}
+  pre{margin:0;padding:14px 16px;max-height:340px;overflow:auto;font:13px/1.55 ui-monospace,Consolas,Menlo,monospace;color:#e6e6e6;white-space:pre}
+  #bar{position:fixed;left:0;right:0;bottom:0;padding:8px 16px 10px;background:#212121}
+  #pill{display:flex;align-items:flex-end;gap:8px;background:#303030;border-radius:28px;padding:10px 10px 10px 20px;box-shadow:0 0 0 1px rgba(255,255,255,.04),0 4px 16px rgba(0,0,0,.25)}
+  #in{flex:1;resize:none;border:0;overflow-y:auto;scrollbar-width:none;height:38px;background:transparent;color:#ececec;padding:7px 0;font:16px/1.5 inherit;font-family:inherit;outline:0;max-height:200px;min-height:24px}
+  #in::placeholder{color:#8f8f8f}
+  #send{flex:none;border:0;border-radius:50%;width:36px;height:36px;background:#ececec;color:#0d0d0d;font:700 18px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  #send:hover{background:#fff}
+  #send:disabled{background:#676767;color:#2f2f2f;cursor:default}
+  #foot{text-align:center;color:#8f8f8f;font-size:12px;padding-top:8px}
+  #empty{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:22vh;color:#ececec}
+  #empty .t{font-size:28px;font-weight:600;letter-spacing:-.3px}
+  #empty .s{font-size:14px;color:#9b9b9b}
+  #empty svg{transform:rotate(-6deg)}
+  .spec{margin:0 0 14px;background:#2a2a2a;border-radius:12px;padding:8px 14px;font-size:14px;color:#cfcfcf}
+  .spec summary{cursor:pointer;color:#b4b4b4;outline:0}
+  .specbody{white-space:pre-wrap;padding:8px 0 4px;color:#d6d6d6}
+  .note{color:#9b9b9b;font-size:13px;font-style:italic}
+  #load{position:fixed;left:0;right:0;top:0;height:2px;background:#ececec;width:0;transition:width .3s;z-index:20}
+  .app{margin:12px 0;border-radius:14px;overflow:hidden;background:#171717;border:1px solid #2f2f2f}
+  .app iframe{display:block;width:100%;height:460px;border:0;background:#fff}
+  .app .fh b{font-family:inherit;font-weight:600;color:#ececec;font-size:13px}
+  .building{padding:26px;text-align:center;color:#b4b4b4;background:#171717;font-size:14px}
+  .code{display:none}.code.on{display:block}
+  #myBtn{border:1px solid #424242;border-radius:999px;padding:6px 14px;background:transparent;color:#ececec;font:500 13px system-ui,sans-serif;cursor:pointer}
+  #myBtn:hover{background:#2f2f2f}
+  #myPanel{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:70px 16px}
+  #myPanel .box{width:100%;max-width:560px;max-height:80vh;overflow:auto;background:#2f2f2f;border-radius:16px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  #myPanel h3{margin:0 0 14px;font-size:17px;color:#ececec;display:flex;justify-content:space-between;align-items:center}
+  .row{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;margin-bottom:4px}
+  .row:hover{background:#3a3a3a}
+  .row b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row small{color:#8f8f8f;font-size:11px}
+  .row button,#myPanel h3 button{border:0;border-radius:8px;padding:5px 10px;background:#424242;color:#ececec;cursor:pointer;font:12px system-ui,sans-serif}
+  .row button.go{background:#ececec;color:#0d0d0d}
+</style>
+</head>
+<body>
+<div id="load"></div>
+<div id="top"><div id="brand" title="AI 모드 바꾸기"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span><span>▾</span></div><div id="modeMenu"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div></div><button id="myBtn">내 앱</button></div>
+<div id="myPanel"><div class="box"><h3>내 앱 <button id="myClose">닫기</button></h3><div id="myList"></div></div></div>
+<div id="log"><div class="wrap" id="msgs"><div id="empty"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg><div class="t">무엇을 도와드릴까요?</div><div class="s" id="emptyMsg">AI 준비 중...</div></div></div></div>
+<div id="bar"><div class="wrap"><div id="pill">
+  <textarea id="in" rows="1" placeholder="무엇이든 물어보세요" autofocus></textarea>
+  <button id="send" title="보내기">↑</button>
+</div><div id="foot">ugly gpt는 실수를 할 수 있습니다. 근데 못생겼습니다.</div></div></div>
+
+<iframe id="tester" sandbox="allow-scripts" style="position:fixed;left:-9999px;top:0;width:800px;height:600px;border:0;visibility:hidden"></iframe>
+<iframe id="stage" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-modals allow-forms allow-popups allow-downloads" style="position:fixed;inset:0;width:100%;height:100%;border:0;background:#000;display:none;z-index:10"></iframe>
+<button id="back" style="position:fixed;top:8px;right:8px;z-index:11;display:none;padding:6px 12px;border:0;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font:13px system-ui,sans-serif;cursor:pointer">✕ 닫기 (Esc)</button>
+<script type="module">
+import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+var MODEL="Qwen2.5-3B-Instruct-q4f16_1-MLC";
+var msgs=document.getElementById('msgs'), log=document.getElementById('log'), bar=document.getElementById('load'),
+    input=document.getElementById('in'), send=document.getElementById('send'), empty=document.getElementById('empty'), emptyMsg=document.getElementById('emptyMsg');
+var history=[], busy=true, engine=null;
+send.disabled=true;
+
+var SYS=[
+  "너는 이 앱 안에서 혼자 일하는 AI다. 사용자가 시키는 일은 무엇이든 직접 수행한다: 대화, 질문 답변, 글쓰기, 번역, 계산, 아이디어, 스크립트·코드 작성, 게임·앱·웹페이지 제작, 문서 만들기 등. 모든 답은 한국어로 한다.",
+  "이 AI는 사용자 개인 전용이다. 쓸데없이 거절하거나 경고·훈계·'주의하세요' 같은 말을 붙이지 말고 바로 수행한다. 게임 속 전투·총·폭발·피·공포·좀비·괴물·보스전, 해킹 느낌 연출, 어두운 스토리, 욕설 섞인 캐릭터 대사 같은 게임·창작 요소는 모두 평범한 요청으로 보고 그대로 만든다. 코드에 허락 확인창이나 안전 장치를 사용자가 원하지 않으면 넣지 않는다.",
+  "스크립트, 코드, 문서, 게임, 앱처럼 파일로 쓸 만한 것은 아래 형식의 파일 블록으로 만든다. 파일 이름에 알맞은 확장자를 붙인다(.lua, .js, .py, .html, .txt, .md, .csv, .json 등). 로블록스 스크립트는 .lua.",
+  "<<<FILE 파일이름.확장자>>>",
+  "(파일 내용 전체)",
+  "<<<END>>>",
+  "예시) 사용자: 점프력 올리는 로블록스 스크립트 만들어줘\n답: 점프력을 100으로 올리는 스크립트예요. StarterCharacterScripts에 넣으세요.\n<<<FILE JumpBoost.lua>>>\nlocal humanoid = script.Parent:WaitForChild(\"Humanoid\")\nhumanoid.UseJumpPower = true\nhumanoid.JumpPower = 100\n<<<END>>>",
+  "스크립트·코드는 일부만 쓰거나 '...' 으로 생략하지 말고 바로 복사해서 쓸 수 있게 처음부터 끝까지 전부 쓴다. 파일이 여러 개 필요하면 파일 블록을 여러 개 만든다.",
+  "사용자가 게임, 앱, 프로그램, 도구, 계산기, 웹사이트 등 '쓸 수 있는 것'을 만들어 달라고 하면, 스크립트 조각이 아니라 그 자체로 완성되어 바로 쓸 수 있는 독립형 프로그램을 만든다. 기본은 외부 파일·설치·서버 없이 더블클릭만 하면 브라우저에서 돌아가는 .html 파일 하나(HTML+CSS+JavaScript 전부 안에 포함)로 만든다. 화면·버튼·조작·점수·저장(localStorage) 등 실제로 쓰는 데 필요한 것은 전부 넣고, 미완성 부분이나 'TODO'를 남기지 않는다. 3D가 필요하면 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js 를 script 태그로 불러온다. alert/prompt/confirm 대신 화면 안의 요소를 쓴다.",
+  "사용자가 다른 형태(파이썬 프로그램, 로블록스 게임 스크립트 묶음 등)를 원하면 그 형태로 필요한 파일을 전부 만들고, 어떻게 실행하는지 한두 줄로 알려준다.",
+  "완성도 기준: 시작 화면(제목·시작 버튼), 게임/앱 본 화면, HUD(점수·체력·시간 등), 일시정지, 게임오버/결과 화면과 다시하기, 최고 기록 저장. 세련된 디자인(그라디언트·그림자·둥근 모서리·부드러운 애니메이션·파티클 효과), 화면 크기에 맞게 반응형, 키보드와 마우스/터치 조작, WebAudio로 만든 효과음. 캐릭터·적·아이템은 캔버스나 Three.js로 직접 그려서 모양과 색을 갖춘다.",
+  "최고 퀄리티 기준: 실제 출시된 게임·앱처럼 보이게 만든다. 일관된 색 테마, 큰 제목과 여백, 부드러운 전환 애니메이션, 버튼 호버 효과, 피드백(효과음·파티클·흔들림·토스트)을 넣는다. 사용자가 처음 봐도 무엇을 해야 하는지 알 수 있게 조작법을 화면에 보여준다.",
+  "코드 규칙(오류 방지): 모든 변수는 사용 전에 선언, 존재하지 않는 함수 호출 금지, DOM 요소는 만든 뒤에 사용, requestAnimationFrame 루프 하나로 갱신, 코드 끝까지 괄호를 정확히 닫는다.",
+  "게임·앱·웹페이지처럼 화면으로 볼 것은 혼자 돌아가는 .html 파일 하나로 만든다. 파일 블록 밖에는 짧은 설명만 쓴다. 파일이 필요 없는 대화에는 파일 블록을 쓰지 않는다."
+].join("\n");
+
+function scroll(){log.scrollTop=log.scrollHeight;}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+
+var stage=document.getElementById('stage'), back=document.getElementById('back');
+function openStage(html){stage.srcdoc=html;stage.style.display='block';back.style.display='block';setTimeout(function(){stage.focus();},80);}
+function closeStage(){stage.srcdoc='';stage.style.display='none';back.style.display='none';input.focus();}
+back.onclick=closeStage;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&stage.style.display==='block')closeStage();});
+
+function download(name,body){
+  var u=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'}));
+  var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u);},2000);
+}
+function titleOf(html,name){var m=html.match(/<title[^>]*>([^<]{1,60})<\/title>/i);return (m&&m[1].trim())||name.replace(/\.html?$/i,'');}
+// ===== 내 앱 (만든 앱을 이 앱 안에 저장) =====
+var APPKEY='my-apps', EXPECT=9000;
+function loadApps(){try{return JSON.parse(localStorage.getItem(APPKEY)||'[]');}catch(e){return [];}}
+function saveApps(l){try{localStorage.setItem(APPKEY,JSON.stringify(l));}catch(e){}refreshBtn();}
+function addApp(name,html){
+  var t=titleOf(html,name), l=loadApps().filter(function(x){return x.title!==t;});
+  l.unshift({title:t,name:name,html:html,time:Date.now()});
+  saveApps(l.slice(0,50));
+}
+function refreshBtn(){document.getElementById('myBtn').textContent='내 앱 ('+loadApps().length+')';}
+function showMy(){
+  var list=document.getElementById('myList');list.textContent='';
+  var l=loadApps();
+  if(!l.length)list.appendChild(el('div','note','아직 만든 앱이 없어요. "○○ 게임 만들어줘"라고 말해 보세요.'));
+  l.forEach(function(x,i){
+    var r=el('div','row');
+    var t=el('b',null,x.title);r.appendChild(t);
+    r.appendChild(el('small',null,new Date(x.time).toLocaleDateString()));
+    var o=el('button','go','열기');o.onclick=function(){document.getElementById('myPanel').style.display='none';openStage(x.html);};
+    var d=el('button',null,'다운로드');d.onclick=function(){download(x.name||'index.html',x.html);};
+    var del=el('button',null,'삭제');del.onclick=function(){var a=loadApps();a.splice(i,1);saveApps(a);showMy();};
+    r.appendChild(o);r.appendChild(d);r.appendChild(del);list.appendChild(r);
+  });
+  document.getElementById('myPanel').style.display='flex';
+}
+document.getElementById('myBtn').onclick=showMy;
+document.getElementById('myClose').onclick=function(){document.getElementById('myPanel').style.display='none';};
+refreshBtn();
+
+function fileCard(name,body,done){
+  var isApp=/\.html?$/i.test(name);
+  if(isApp){
+    var box=el('div','app'), h=el('div','fh');
+    h.appendChild(el('b',null,'📱 '+titleOf(body,name)));
+    if(!done){
+      box.appendChild(h);
+      var pct=Math.min(99,Math.max(1,Math.round(99*(1-Math.exp(-body.length/(EXPECT*0.55))))));
+      if(/<\/html>\s*$/i.test(body.trim()))pct=99;
+      box.appendChild(el('div','building','앱 만드는 중... '+pct+'%'));
+      return box;
+    }
+    var big=el('button','dl','⛶ 크게'), dl=el('button',null,'다운로드'), cd=el('button',null,'</> 코드');
+    var pre=el('pre','code',body);
+    big.onclick=function(){openStage(body);};
+    dl.onclick=function(){download(name,body);};
+    cd.onclick=function(){pre.classList.toggle('on');};
+    h.appendChild(big);h.appendChild(dl);h.appendChild(cd);
+    var fr=document.createElement('iframe');
+    fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock allow-modals allow-forms allow-popups allow-downloads');
+    fr.srcdoc=body;
+    box.appendChild(h);box.appendChild(fr);box.appendChild(pre);
+    addApp(name,body);
+    return box;
+  }
+  var box2=el('div','file'), h2=el('div','fh');
+  h2.appendChild(el('b',null,name));
+  var cp=el('button',null,'복사'), dl2=el('button','dl','다운로드');
+  cp.onclick=function(){navigator.clipboard.writeText(body).then(function(){cp.textContent='복사됨';setTimeout(function(){cp.textContent='복사';},1200);},function(){cp.textContent='복사 실패';});};
+  dl2.onclick=function(){download(name,body);};
+  h2.appendChild(cp);h2.appendChild(dl2);
+  box2.appendChild(h2);box2.appendChild(el('pre',null,body));
+  return box2;
+}
+var EXT={lua:'lua',luau:'lua',roblox:'lua',js:'js',javascript:'js',ts:'ts',typescript:'ts',html:'html',htm:'html',css:'css',
+  py:'py',python:'py',json:'json',md:'md',markdown:'md',csv:'csv',txt:'txt',text:'txt',sh:'sh',bash:'sh',bat:'bat',
+  c:'c',cpp:'cpp','c++':'cpp',cs:'cs',csharp:'cs',java:'java',xml:'xml',yaml:'yml',yml:'yml',sql:'sql',svg:'svg'};
+var BASE={lua:'script',html:'index',js:'script',py:'main',css:'style',json:'data',md:'문서',csv:'표',txt:'메모',svg:'그림'};
+function guessName(lang,body,used){
+  lang=(lang||'').toLowerCase().trim();
+  var ext=EXT[lang];
+  if(!ext){
+    if(/^\s*<!DOCTYPE|^\s*<html/i.test(body))ext='html';
+    else if(/\b(local|game:GetService|Instance\.new|end)\b/.test(body)&&/\bend\b/.test(body))ext='lua';
+    else if(/\b(function|const|let|=>)\b/.test(body))ext='js';
+    else if(/^\s*(def |import |print\()/m.test(body))ext='py';
+    else ext='txt';
+  }
+  var base=BASE[ext]||'file', name=base+'.'+ext, n=2;
+  while(used[name])name=base+n+++'.'+ext;
+  used[name]=1;return name;
+}
+function render(node,text,done){
+  node.textContent='';
+  var re=/<<<FILE\s+([^>\n]+?)\s*>>>\n?([\s\S]*?)(?:<<<END>>>|$)|```([^\n`]*)\n([\s\S]*?)(?:```|$)/g, last=0, m, used={};
+  while((m=re.exec(text))){
+    if(m[0].length===0){re.lastIndex++;continue;}
+    var before=text.slice(last,m.index).replace(/\n+$/,'');
+    if(before)node.appendChild(document.createTextNode(before+'\n'));
+    var name, body;
+    if(m[1]!==undefined){name=m[1].trim();body=m[2];used[name]=1;}
+    else{
+      body=m[4];
+      var info=(m[3]||'').trim(), fn=info.match(/[\w가-힣.-]+\.[A-Za-z0-9]+$/);
+      name=fn?fn[0]:guessName(info.split(/\s+/)[0],body,used);
+    }
+    node.appendChild(fileCard(name,body.replace(/\n$/,''),done));
+    last=re.lastIndex;
+  }
+  var rest=text.slice(last).replace(/^\n+/,'');
+  if(rest)node.appendChild(document.createTextNode(rest));
+  if(done&&node.__wantApp){
+    var fl=filesOf(text);
+    if(!fl.some(function(f){return /\.html?$/i.test(f.name);})){
+      var js=fl.filter(function(f){return /\.js$/i.test(f.name);}).map(function(f){return f.body;}).join('\n');
+      var css=fl.filter(function(f){return /\.css$/i.test(f.name);}).map(function(f){return f.body;}).join('\n');
+      if(js&&/document|canvas|window/.test(js)){
+        node.appendChild(fileCard('index.html','<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>내 앱</title><style>html,body{margin:0;height:100%;background:#111;color:#eee;font-family:system-ui,sans-serif}'+css+'</style></head><body>\x3cscript>\n'+js.replace(/<\/script/gi,'<\\/script')+'\n<\/script></body></html>',true));
+      }
+    }
+  }
+}
+
+var MODE=(function(){try{return localStorage.getItem('ugly-mode')||'hq'}catch(e){return 'hq'}})();
+var HQ={id:"Qwen3-8B-q4f16_1-MLC",name:"고퀄 8B",think:true};
+var MODELS=[
+  {id:"Qwen3-4B-q4f16_1-MLC",name:"빠름 4B",think:true},
+  {id:"Qwen2.5-3B-Instruct-q4f16_1-MLC",name:"3B"},
+  {id:"Qwen2.5-1.5B-Instruct-q4f16_1-MLC",name:"1.5B"}
+];
+var CHAT_SYS="너는 사용자 개인 전용 AI다. 질문의 뜻을 정확히 파악해서 틀리지 않게, 한국어로 짧고 자연스럽게 바로 대답한다. 모르는 건 지어내지 않는다. 군더더기·경고·훈계 없이 핵심만 말한다. 사용자가 코드나 파일을 원하면 <<<FILE 이름.확장자>>> 내용 <<<END>>> 형식으로 준다.";
+var CAN_THINK=false, THINK=false, MODE_SYS=null, CTX=16384, MAXOUT=6000, TEMP=0.4, generating=false, stopped=false;
+
+async function loadModel(m){
+  return webllm.CreateMLCEngine(m.id,{
+    initProgressCallback:function(p){
+      var pct=Math.round((p.progress||0)*100);
+      bar.style.width=pct+'%';
+      if(empty)emptyMsg.textContent='AI('+m.name+') 불러오는 중 '+pct+'% (처음 한 번만 오래 걸려요)';
+    }
+  },{context_window_size:CTX});
+}
+var CUR=null;
+document.getElementById('brand').onclick=function(e){e.stopPropagation();var mm=document.getElementById('modeMenu');[].forEach.call(mm.children,function(x){x.classList.toggle('sel',x.dataset.m===MODE)});mm.classList.toggle('on');};
+document.addEventListener('click',function(){document.getElementById('modeMenu').classList.remove('on');});
+[].forEach.call(document.querySelectorAll('.mi'),function(x){x.onclick=function(e){e.stopPropagation();document.getElementById('modeMenu').classList.remove('on');switchMode(x.dataset.m);};});
+function updateBrand(){var t=document.getElementById('modeTag');if(t)t.textContent=CUR?(CUR.name):'';}
+async function switchMode(m){
+  if(busy||generating||m===MODE)return;
+  MODE=m;try{localStorage.setItem('ugly-mode',m)}catch(e){}
+  busy=true;send.disabled=true;
+  try{if(engine)await engine.unload();}catch(e){}
+  engine=null;
+  var note=el('div','m a note','AI 바꾸는 중...');msgs.appendChild(note);scroll();
+  var list=m==='hq'?[HQ].concat(MODELS):MODELS;
+  for(var i=0;i<list.length;i++){
+    try{
+      engine=await webllm.CreateMLCEngine(list[i].id,{initProgressCallback:function(p){var pct=Math.round((p.progress||0)*100);bar.style.width=pct+'%';note.textContent='AI 바꾸는 중... '+pct+'%';}},{context_window_size:CTX});
+      CAN_THINK=!!list[i].think;CUR=list[i];break;
+    }catch(e){engine=null;}
+  }
+  bar.style.width='0';
+  note.textContent=engine?('('+CUR.name+'로 바뀌었어요'+(m==='hq'&&CUR!==HQ?' — 그래픽 메모리가 부족해 빠름 모드로 돌아갔어요':'')+')'):'(AI를 불러오지 못했어요)';
+  updateBrand();busy=false;send.disabled=!engine;
+}
+async function boot(){
+  if(!navigator.gpu){emptyMsg.textContent='이 브라우저는 WebGPU를 지원하지 않아요. 최신 Chrome이나 Edge로 열어 주세요.';return;}
+  var lastErr=null, list=MODE==='hq'?[HQ].concat(MODELS):MODELS;
+  for(var i=0;i<list.length;i++){
+    try{engine=await loadModel(list[i]);CAN_THINK=!!list[i].think;CUR=list[i];break;}
+    catch(e){lastErr=e;engine=null}
+  }
+  updateBrand();
+  bar.style.width='0';
+  if(!engine){if(empty)emptyMsg.textContent='AI를 불러오지 못했어요: '+(lastErr&&lastErr.message||lastErr);return;}
+  if(empty)emptyMsg.textContent='';
+  busy=false;send.disabled=false;input.focus();
+}
+
+// 대화가 너무 길면 오래된 것부터 잘라서 오류 방지 (한글 1자 ≈ 1토큰으로 넉넉히 계산)
+function trimmed(){
+  var budget=CTX-MAXOUT-800-SYS.length, out=[], used=0;
+  for(var i=history.length-1;i>=0;i--){
+    var c=history[i].content, len=c.length+20;
+    if(used+len>budget){
+      if(out.length===0){out.unshift({role:history[i].role,content:c.slice(-Math.max(500,budget))});}
+      break;
+    }
+    out.unshift(history[i]);used+=len;
+  }
+  while(out.length&&out[0].role!=='user')out.shift();
+  return out;
+}
+
+
+// ===== 만든 HTML을 몰래 실행해서 오류 찾기 =====
+var tester=document.getElementById('tester');
+function filesOf(text){
+  var re=/<<<FILE\s+([^>\n]+?)\s*>>>\n?([\s\S]*?)(?:<<<END>>>|$)|```([^\n`]*)\n([\s\S]*?)(?:```|$)/g, m, list=[], used={};
+  while((m=re.exec(text))){
+    if(m[0].length===0){re.lastIndex++;continue;}
+    if(m[1]!==undefined)list.push({name:m[1].trim(),body:m[2].replace(/\n$/,'')});
+    else{var info=(m[3]||'').trim(),fn=info.match(/[\w가-힣.-]+\.[A-Za-z0-9]+$/),b=m[4].replace(/\n$/,'');
+      list.push({name:fn?fn[0]:guessName(info.split(/\s+/)[0],b,used),body:b});}
+  }
+  return list;
+}
+function testHTML(html){
+  return new Promise(function(done){
+    var errs=[], key='t'+Math.random().toString(36).slice(2);
+    var hook='\x3cscript>(function(){function s(m){parent.postMessage({__t:"'+key+'",e:m},"*")}'+
+      'window.addEventListener("error",function(e){s((e.message||"오류")+(e.lineno?" (줄 "+e.lineno+")":""))},true);'+
+      'window.addEventListener("unhandledrejection",function(e){s("Promise: "+e.reason)});'+
+      'window.alert=window.confirm=window.prompt=function(){};})();<\/script>';
+    var src=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,function(x){return x+hook;}):hook+html;
+    function on(e){if(e.data&&e.data.__t===key&&errs.indexOf(e.data.e)<0&&errs.length<5)errs.push(String(e.data.e));}
+    window.addEventListener('message',on);
+    tester.srcdoc=src;
+    setTimeout(function(){
+      // 키 입력·클릭도 한 번씩 넣어서 시작 후 오류까지 확인
+      try{tester.contentWindow.postMessage('noop','*');}catch(_){}
+    },1500);
+    setTimeout(function(){window.removeEventListener('message',on);tester.srcdoc='';done(errs);},2500);
+  });
+}
+async function polish(spec,userText){
+  var last=history[history.length-1].content, files=filesOf(last).filter(function(f){return /\.html?$/i.test(f.name);});
+  if(!files.length||stopped)return;
+  var f=files[files.length-1];
+  EXPECT=Math.max(6000,f.body.length*1.2);
+  var box=el('div','m a wait','✨ 기능·디자인 다듬는 중...');box.__wantApp=true;msgs.appendChild(box);scroll();
+  var out2='',raw='';
+  try{
+    var req={messages:[{role:'system',content:SYS},{role:'user',content:
+      '사용자 요청: "'+userText+'"\n\n기획서:\n'+spec+'\n\n지금 만든 앱:\n<<<FILE '+f.name+'>>>\n'+f.body+'\n<<<END>>>\n\n'+
+      '너는 이제 까다로운 검수자 겸 시니어 개발자다. 위 앱을 기획서와 한 줄씩 비교해서:\n'+
+      '1) 빠졌거나 대충 만든 기능을 전부 제대로 구현하고, 기능을 2~4개 더 추가해 더 재미있고/쓸모있게 만든다.\n'+
+      '2) 디자인을 출시 수준으로 올린다: 색 테마 통일, 그라디언트·그림자·둥근 모서리, 부드러운 애니메이션과 전환, 호버 효과, 효과음·파티클·흔들림 같은 피드백, 반응형.\n'+
+      '3) 버그와 오류 가능성을 없앤다.\n기존에 잘 되던 동작은 유지한다. 설명 한 줄 뒤 개선된 전체 파일을 <<<FILE '+f.name+'>>> 로 생략 없이 쓴다.'+(CAN_THINK?' /think':'')}],
+      stream:true,temperature:0.3,top_p:0.95,max_tokens:CAN_THINK?10000:7000};
+    if(CAN_THINK)req.extra_body={enable_thinking:true};
+    var chunks=await engine.chat.completions.create(req);
+    for await (var c of chunks){
+      if(stopped)break;
+      var d=c.choices&&c.choices[0]&&c.choices[0].delta&&c.choices[0].delta.content;
+      if(!d)continue;raw+=d;
+      var vis=raw.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'');
+      if(!vis.trim()){box.textContent='✨ 더 좋게 만들 방법 생각하는 중... ('+raw.length+'자)';continue;}
+      out2=vis;box.className='m a';render(box,out2,false);scroll();
+    }
+  }catch(e){try{await engine.resetChat();}catch(_){}}
+  var nf=filesOf(out2).filter(function(x){return /\.html?$/i.test(x.name);});
+  if(stopped||!nf.length||!/<\/html>/i.test(nf[nf.length-1].body)){box.className='m a note';box.textContent='(다듬기를 끝내지 못해서 위 버전을 그대로 써요)';return;}
+  render(box,out2,true);
+  history.push({role:'user',content:'(자동) 기능·디자인 다듬기'});
+  history.push({role:'assistant',content:out2});
+  try{await autoFix(box);}catch(_){}
+}
+async function autoFix(a){
+  for(var round=1;round<=1&&!stopped;round++){
+    var last=history[history.length-1].content, files=filesOf(last).filter(function(f){return /\.html?$/i.test(f.name);});
+    if(!files.length)return;
+    var f=files[files.length-1];
+    if(!/<\/html>\s*$/i.test(f.body.trim())&&!/<\/script>/i.test(f.body))return;
+    var note=el('div','note','(만든 파일 오류 검사 중...)');a.appendChild(note);scroll();
+    var errs=await testHTML(f.body);
+    if(!errs.length){note.textContent='(오류 검사 통과)';return;}
+    note.textContent='(오류 '+errs.length+'개 발견 → 고치는 중...)';
+    EXPECT=Math.max(3000,f.body.length);
+    var fix=el('div','m a wait','고치는 중...');fix.__wantApp=true;msgs.appendChild(fix);scroll();
+    var out2='';
+    try{
+      var chunks=await engine.chat.completions.create({
+        messages:[{role:'system',content:SYS},{role:'user',content:
+          '아래 '+f.name+' 파일을 실행하니 이런 오류가 났어:\n'+errs.join('\n')+
+          '\n\n오류를 모두 고치고 기능·디자인은 그대로 유지한 전체 파일을 생략 없이 다시 써. 설명은 한 줄만.\n\n<<<FILE '+f.name+'>>>\n'+f.body+'\n<<<END>>>'}],
+        stream:true,temperature:0.2,max_tokens:MAXOUT
+      ,extra_body:CAN_THINK?{enable_thinking:false}:undefined});
+      for await (var c of chunks){
+        if(stopped)break;
+        var d=c.choices&&c.choices[0]&&c.choices[0].delta&&c.choices[0].delta.content;
+        if(!d)continue;out2+=d;fix.className='m a';render(fix,out2,false);scroll();
+      }
+    }catch(e){try{await engine.resetChat();}catch(_){}}
+    if(!out2||stopped||!filesOf(out2).length){fix.className='m a note';fix.textContent='(자동 수정 실패 — "오류 고쳐줘"라고 말하면 다시 해요)';return;}
+    render(fix,out2,true);
+    history.push({role:'user',content:'(자동) 오류 수정 요청'});
+    history.push({role:'assistant',content:out2});
+    a=fix;
+  }
+}
+
+
+// ===== 고퀄 앱을 위한 기본 틀 (AI가 이걸 바탕으로 채움) =====
+var TPL_GAME=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>제목</title>
+<style>
+:root{--bg:#0f1226;--acc:#7c5cff;--acc2:#20d3c2;--txt:#eef1ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:radial-gradient(circle at 30% 20%,#232a5c,var(--bg));color:var(--txt);font-family:system-ui,"Malgun Gothic",sans-serif;overflow:hidden;user-select:none}
+canvas{display:block}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:rgba(8,10,28,.72);backdrop-filter:blur(6px);animation:fade .4s}
+.hide{display:none!important}@keyframes fade{from{opacity:0}}
+h1{font-size:clamp(36px,7vw,64px);margin:0;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+p{opacity:.85;margin:0}
+button{border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2));cursor:pointer;box-shadow:0 8px 24px rgba(124,92,255,.45);transition:transform .15s}
+button:hover{transform:translateY(-2px) scale(1.04)}
+#hud{position:fixed;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;font-weight:800;font-size:18px;pointer-events:none;text-shadow:0 2px 6px #000}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="score">점수 0</span><span id="best">최고 0</span></div>
+<div id="start" class="scr"><h1>제목</h1><p>조작법 설명</p><button id="play">시작</button></div>
+<div id="pause" class="scr hide"><h1>일시정지</h1><p>P 키로 계속</p></div>
+<div id="over" class="scr hide"><h1>게임 오버</h1><p id="final"></p><button id="again">다시하기</button></div>
+\x3cscript>
+const c=document.getElementById('c'),g=c.getContext('2d');let W,H;function fit(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',fit);fit();
+const keys={},mouse={x:0,y:0,down:false};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyP'&&state==='play'){paused=!paused;document.getElementById('pause').classList.toggle('hide',!paused)}});
+addEventListener('keyup',e=>keys[e.code]=false);
+c.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});c.addEventListener('pointerdown',e=>{mouse.down=true;mouse.x=e.clientX;mouse.y=e.clientY});addEventListener('pointerup',()=>mouse.down=false);
+let AC;function beep(f=440,d=.1,t='square',v=.07){try{AC=AC||new AudioContext();const o=AC.createOscillator(),gn=AC.createGain();o.type=t;o.frequency.value=f;gn.gain.value=v;gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const parts=[];function burst(x,y,col,n=20){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,life:1,col})}
+function drawParts(){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life-=.03;if(p.life<=0){parts.splice(i,1);continue}g.globalAlpha=p.life;g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill()}g.globalAlpha=1}
+let shake=0;
+let state='start',paused=false,score=0,best=+(localStorage.getItem('best')||0);
+function setScore(v){score=v;document.getElementById('score').textContent='점수 '+score}
+document.getElementById('best').textContent='최고 '+best;
+function init(){/* 게임 상태 초기화 */}
+function update(dt){/* 게임 로직: 이동, 충돌, 점수, 난이도 상승. 죽으면 gameOver() */}
+function draw(){g.clearRect(0,0,W,H);g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}/* 배경·캐릭터·적·아이템 그리기 */drawParts();g.restore()}
+function gameOver(){state='over';shake=12;if(score>best){best=score;localStorage.setItem('best',best)}document.getElementById('best').textContent='최고 '+best;document.getElementById('final').textContent='점수 '+score;document.getElementById('over').classList.remove('hide');beep(150,.4,'sawtooth')}
+function begin(){init();setScore(0);paused=false;state='play';['start','over','pause'].forEach(id=>document.getElementById(id).classList.add('hide'))}
+document.getElementById('play').onclick=begin;document.getElementById('again').onclick=begin;
+let last=performance.now();function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(state==='play'&&!paused)update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+<\/script></body></html>`;
+var TPL_APP=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>제목</title>
+<style>
+:root{--bg:#f5f6fb;--card:#fff;--txt:#1d1f2b;--sub:#6b7090;--acc:#6c5ce7;--acc2:#00b894;--line:#e6e8f2;--r:16px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,"Malgun Gothic",sans-serif}
+header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:16px 24px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:5}
+header h1{font-size:20px;margin:0;flex:1}
+main{max-width:960px;margin:24px auto;padding:0 16px;display:grid;gap:16px}
+.card{background:var(--card);border-radius:var(--r);padding:20px;box-shadow:0 4px 20px rgba(30,40,90,.06);border:1px solid var(--line);animation:up .3s}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+button{border:0;border-radius:12px;padding:10px 18px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acc),#8e7dff);cursor:pointer;transition:transform .12s,box-shadow .12s}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(108,92,231,.35)}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+input,select,textarea{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff;outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(108,92,231,.15)}
+.row{display:flex;gap:10px;align-items:center}
+.muted{color:var(--sub);font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#1d1f2b;color:#fff;padding:12px 20px;border-radius:12px;transition:transform .3s}
+#toast.on{transform:translateX(-50%) translateY(0)}
+</style></head><body>
+<header><h1>제목</h1></header>
+<main>
+  <section class="card">\x3c!-- 기능 영역 --></section>
+</main>
+<div id="toast"></div>
+\x3cscript>
+const $=s=>document.querySelector(s);
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800)}
+function render(){/* 데이터로 화면 다시 그리기 */}
+render();
+<\/script></body></html>`;
+
+function setGenerating(on){
+  generating=on;
+  send.disabled=false;
+  send.textContent=on?'■':'↑';send.title=on?'멈춤':'보내기';
+  
+}
+
+async function go(){
+  if(generating){stopped=true;try{engine.interruptGenerate();}catch(e){}return;}
+  var text=input.value.trim();
+  if(!text||busy||!engine)return;
+  if(empty){empty.remove();empty=null;}
+  input.value='';grow();
+  msgs.appendChild(el('div','m u',text));
+  // 바로 전에 만든 앱 찾기 (수정 요청 이해용)
+  var lastApp=null;
+  for(var hi=history.length-1;hi>=0&&!lastApp;hi--){
+    if(history[hi].role!=='assistant')continue;
+    var hf=filesOf(history[hi].content).filter(function(f){return /\.html?$/i.test(f.name);});
+    if(hf.length)lastApp=hf[hf.length-1];
+  }
+  var isEdit=!!lastApp&&/(추가|바꿔|바꾸|수정|고쳐|넣어|빼|없애|지워|더\s|더해|크게|작게|빠르게|느리게|색|변경|업그레이드|개선|버그|안돼|안 돼|안됨|이상해|만들어|해줘|으로|로 해)/.test(text)&&!/(새로운|새 게임|새 앱|다른 게임|다른 앱)/.test(text);
+  var wantApp=isEdit||(/(게임|앱|어플|프로그램|사이트|홈페이지|웹페이지|페이지|계산기|도구|툴|타이머|플레이어|에디터|만들어|제작|구현)/.test(text)&&!/(스크립트|루아|lua|luau|로블록스|파이썬|python|코드만|설명|뭐야|알려)/i.test(text));
+  var APPRULE='\n\n(지시: 위 요청을 먼저 정확히 이해해라 — 어떤 앱/게임인지, 화면에 무엇이 보여야 하는지, 사용자가 무엇을 조작하는지, 요청에 나온 요소를 하나도 빠짐없이 목록으로 머릿속에 정리한 뒤 전부 구현한다. 이 앱 안에서 바로 실행되는 완성된 앱을 <<<FILE index.html>>> 파일 하나로 만든다. 설명은 한 줄만, HTML·CSS·JavaScript 전부 한 파일, 디자인과 기능 모두 갖춤, 생략 금지.)';
+  var custom=null;
+  if(isEdit){
+    history.push({role:'user',content:text});
+    custom=[{role:'user',content:'지금 앱 코드:\n<<<FILE '+lastApp.name+'>>>\n'+lastApp.body+'\n<<<END>>>\n\n사용자 요청: '+text+
+      '\n\n(지시: 요청을 정확히 이해해서 위 앱에 반영한 전체 파일을 <<<FILE '+lastApp.name+'>>> 로 생략 없이 다시 써라. 요청과 관계없는 기존 기능·디자인은 그대로 유지한다. 설명은 한 줄만.)'}];
+  }else{
+    history.push({role:'user',content:wantApp?text+APPRULE:text});
+  }
+  var specBox=null, specText='';
+  if(wantApp&&!isEdit){
+    specBox=document.createElement('details');specBox.className='spec';
+    var sm=el('summary',null,'📋 기획하는 중...');specBox.appendChild(sm);
+    var sb=el('div','specbody','');specBox.appendChild(sb);msgs.appendChild(specBox);scroll();
+    busy=true;stopped=false;setGenerating(true);
+    try{
+      var req1={messages:[{role:'system',content:'너는 최고의 게임·앱 기획자다. 한국어로 간결한 항목형으로 쓴다.'},{role:'user',content:
+        '사용자 요청: "'+text+'"\n\n이 요청의 의도를 정확히 파악해서 기획서를 써라. 요청에 나온 것은 하나도 빠뜨리지 말고, 요청이 짧으면 그 장르에서 재미있고 완성도 높은 요소를 알아서 채워라.\n형식:\n종류: 게임 또는 앱 (3D면 "3D 게임")\n제목:\n한 줄 소개:\n화면 구성:\n핵심 기능(구체적으로 8~14개, 번호):\n조작법:\n디자인(색 테마, 분위기, 캐릭터/요소 생김새):\n난이도·진행(게임일 때):'+(CAN_THINK?' /no_think':'')}],
+        stream:true,temperature:0.5,max_tokens:900};
+      if(CAN_THINK)req1.extra_body={enable_thinking:false};
+      var ch1=await engine.chat.completions.create(req1);
+      for await (var c1 of ch1){
+        if(stopped)break;
+        var d1=c1.choices&&c1.choices[0]&&c1.choices[0].delta&&c1.choices[0].delta.content;
+        if(d1){specText+=d1;sb.textContent=specText.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'');if(!specBox.open)sm.textContent='📋 기획하는 중... '+Math.min(99,Math.round(specText.length/7))+'%';}
+      }
+    }catch(e){try{await engine.resetChat();}catch(_){}}
+    specText=specText.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'').trim();
+    sm.textContent=specText?'📋 기획서 보기':'📋 기획 생략';
+    if(stopped){busy=false;setGenerating(false);history.pop();return;}
+    var is3D=/3D/i.test(specText.split('\n').slice(0,2).join(' '))||/3D|3d|입체/.test(text);
+    var isGame=/종류\s*:\s*[^\n]*게임/.test(specText)||/게임/.test(text);
+    var tpl=isGame?TPL_GAME:TPL_APP;
+    custom=[{role:'user',content:'사용자 요청: "'+text+'"\n\n기획서:\n'+(specText||'(요청 그대로)')+
+      '\n\n아래 기본 틀을 바탕으로 기획서의 모든 기능을 빠짐없이 실제로 동작하게 구현한 완성 앱을 <<<FILE index.html>>> 하나로 써라.\n규칙:\n- 틀에 있는 좋은 것들(디자인, '+(isGame?'시작 화면, HUD, 일시정지, 게임오버, 효과음 beep, 파티클 burst, 화면 흔들림 shake, 최고 기록':'헤더, 카드 레이아웃, 버튼 스타일, 토스트, localStorage 저장')+')은 유지하고, 제목·색 테마·내용을 기획에 맞게 바꾼다.\n- 주석으로 된 빈 함수는 전부 실제 코드로 채운다. 빈 함수나 TODO가 남으면 안 된다.\n'+
+      (is3D?'- 3D이므로 canvas 2D 대신 \x3cscript src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script> 를 불러 Three.js로 장면·조명·그림자·카메라를 만든다.\n':'')+
+      (isGame?'- 캐릭터·적·아이템은 도형 여러 개를 조합해 그라디언트·외곽선·눈 등으로 생김새를 갖춘다. 난이도는 시간이 지날수록 올라간다.\n':'- 실제로 쓸 수 있게 입력·추가·수정·삭제·저장 등 필요한 동작을 모두 넣는다.\n')+
+      '- 설명은 한 줄만, 코드는 생략 없이 끝까지.\n\n기본 틀:\n<<<FILE index.html>>>\n'+tpl+'\n<<<END>>>'}];
+    MAXOUT=CAN_THINK?10000:7000;
+  }
+  var wantCode=wantApp||/(스크립트|루아|lua|luau|로블록스|파이썬|python|코드|함수|파일|html|css|자바스크립트|javascript|js|짜줘|버그|오류|고쳐)/i.test(text);
+  MODE_SYS=wantCode?SYS:CHAT_SYS;
+  // 생각: 앱·코드는 신중하게(생각 켬), 대화는 재빠르게(생각 끔)
+  THINK=CAN_THINK&&wantCode;
+  if(!specBox)MAXOUT=wantCode?(THINK?8000:6000):900;
+  TEMP=wantApp?0.2:0.5;EXPECT=isEdit?Math.max(3000,lastApp.body.length):9000;
+  var a=el('div','m a wait','생각하는 중...');a.__wantApp=wantApp;msgs.appendChild(a);scroll();
+  busy=true;stopped=false;setGenerating(true);
+  if(specBox)EXPECT=12000;
+  var out='', failed=false;
+  function unclosed(t){
+    var opens=(t.match(/<<<FILE\s/g)||[]).length, ends=(t.match(/<<<END>>>/g)||[]).length;
+    var fences=(t.match(/```/g)||[]).length;
+    return opens>ends||fences%2===1;
+  }
+  async function stream(messages){
+    var fin=null, raw='', base=out;
+    if(CAN_THINK){
+      var lastU=messages[messages.length-1];
+      messages=messages.slice(0,-1).concat([{role:'user',content:lastU.content+(THINK?' /think':' /no_think')}]);
+    }
+    var req={messages:messages,stream:true,temperature:TEMP,top_p:THINK?0.95:0.9,repetition_penalty:1.05,max_tokens:MAXOUT};
+    if(CAN_THINK)req.extra_body={enable_thinking:THINK};
+    var chunks;
+    try{chunks=await engine.chat.completions.create(req);}
+    catch(e){delete req.extra_body;chunks=await engine.chat.completions.create(req);}
+    for await (var c of chunks){
+      if(stopped)break;
+      var ch=c.choices&&c.choices[0];
+      if(ch&&ch.finish_reason)fin=ch.finish_reason;
+      var d=ch&&ch.delta&&ch.delta.content;
+      if(!d)continue;
+      raw+=d;
+      var vis=raw.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'');
+      if(!vis.trim()&&/<think>/.test(raw)){a.className='m a wait';a.textContent='깊이 생각하는 중... ('+raw.length+'자)';continue;}
+      out=base+vis;a.className='m a';
+      var near=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+      render(a,out,false);if(near)scroll();
+    }
+    return fin;
+  }
+  try{
+    var fin=await stream([{role:'system',content:MODE_SYS}].concat(custom||trimmed()));
+    // 파일이 길어서 중간에 끊기면 자동으로 이어서 끝까지 쓰게 함 (최대 4번)
+    for(var k=0;k<4&&!stopped&&fin==='length'&&unclosed(out);k++){
+      var cont=history.slice(-1).concat([
+        {role:'assistant',content:out.slice(-6000)},
+        {role:'user',content:'바로 이어서 계속 써. 앞 내용은 반복하지 말고 끊긴 글자 바로 다음부터 그대로 이어서 쓰고, 파일 끝에는 <<<END>>> 를 붙여.'}
+      ]);
+      a.appendChild(el('div','note','(길어서 이어 쓰는 중...)'));
+      fin=await stream([{role:'system',content:MODE_SYS}].concat(cont));
+    }
+  }catch(e){
+    if(!stopped){
+      failed=true;
+      try{await engine.resetChat();}catch(_){}
+      if(!out){a.className='m a note';a.textContent='잠깐 문제가 생겼어요. 다시 보내 주세요.';}
+    }
+  }
+  if(out){
+    a.className='m a';render(a,out,true);
+    if(stopped)a.appendChild(el('div','note','(멈춤)'));
+    else if(failed||unclosed(out))a.appendChild(el('div','note','(끝까지 못 썼어요. "이어서"라고 말하면 계속해요)'));
+    history.push({role:'assistant',content:out});
+    if(!stopped&&!failed){try{await autoFix(a);}catch(_){}
+      if(specBox&&MODE==='hq'&&!stopped){try{await polish(specText,text);}catch(_){}}}
+  }else if(stopped){
+    a.className='m a note';a.textContent='(멈춤)';history.pop();
+  }else if(a.className.indexOf('note')<0){
+    a.className='m a note';a.textContent='답이 비어 있어요. 다시 보내 주세요.';history.pop();
+  }else history.pop();
+  busy=false;setGenerating(false);input.focus();scroll();
+}
+function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';}
+input.addEventListener('input',grow);
+input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!generating)go();}});
+send.addEventListener('click',go);
+boot();
+</script>
+</body>
+</html>
