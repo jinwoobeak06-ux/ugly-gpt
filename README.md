@@ -16,6 +16,7 @@ Claude 없이 **내 컴퓨터에서 혼자 돌아가는 AI**. 대화하고, 스�
 - 📱 내 앱: 만든 앱 저장·다시 열기·다운로드
 - 💎 고퀄(Qwen3 8B) / ⚡ 빠름(Qwen3 4B) 모드
 - ■ 답하는 중간에 멈추기
+- </> 코드: ugly gpt 자기 코드를 옆에서 보고 고치기 (💾 적용하면 바로 바뀜, ↺ 원래대로 / 주소 끝 `#original`로 복구)
 
 ## 윈도우 프로그램
 - **[ugly-gpt-light-windows.zip](download/ugly-gpt-light-windows.zip)** — 가벼운 버전, 윈도우 WebView2 사용 (약 3MB) → 들어가서 오른쪽 위 다운로드 버튼

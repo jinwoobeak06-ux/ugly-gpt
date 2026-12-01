@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>(function(){try{if(window.__uglyCustom||location.hash==='#original')return;var c=localStorage.getItem('ugly-custom-src');if(!c)return;window.__uglyCustom=1;document.write(c.replace(/<head[^>]*>/i,function(m){return m+'<script>window.__uglyCustom=1<\/script>'}));document.write('<plaintext style="display:none">');}catch(e){}})();</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ugly gpt</title>
 <style>
@@ -66,12 +68,34 @@
   .row small{color:#8f8f8f;font-size:11px}
   .row button,#myPanel h3 button{border:0;border-radius:8px;padding:5px 10px;background:#424242;color:#ececec;cursor:pointer;font:12px system-ui,sans-serif}
   .row button.go{background:#ececec;color:#0d0d0d}
+  #codeBtn{border:1px solid #424242;border-radius:999px;padding:6px 14px;background:transparent;color:#ececec;font:500 13px system-ui,sans-serif;cursor:pointer;margin-right:8px}
+  #codeBtn:hover,#codeBtn.on{background:#2f2f2f}
+  #topR{display:flex;align-items:center}
+  #codePane{position:fixed;top:56px;right:0;bottom:0;width:50%;display:none;flex-direction:column;background:#171717;border-left:1px solid #2f2f2f;z-index:8}
+  body.codeopen #codePane{display:flex}
+  body.codeopen #log,body.codeopen #bar{right:50%}
+  #codeHead{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #2f2f2f;font-size:12px;color:#b4b4b4;flex-wrap:wrap}
+  #codeHead b{flex:1;color:#ececec;font-size:13px;min-width:120px}
+  #codeHead button{border:0;border-radius:8px;padding:6px 10px;background:#2f2f2f;color:#ececec;cursor:pointer;font:12px system-ui,sans-serif}
+  #codeHead button:hover{background:#424242}
+  #codeHead button.pri{background:#ececec;color:#0d0d0d;font-weight:600}
+  #codeFind{background:#2f2f2f;border:0;border-radius:8px;color:#ececec;padding:6px 10px;font:12px system-ui,sans-serif;width:130px;outline:0}
+  #codeWrap{flex:1;display:flex;min-height:0}
+  #codeNums{padding:12px 8px 12px 12px;text-align:right;color:#5d5d5d;font:12.5px/1.6 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow:hidden;user-select:none;background:#141414}
+  #codeArea{flex:1;resize:none;border:0;outline:0;background:#171717;color:#e6e6e6;padding:12px;font:12.5px/1.6 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow:auto;tab-size:2}
+  #codeMsg{padding:6px 12px;font-size:12px;color:#9b9b9b;border-top:1px solid #2f2f2f}
+  @media (max-width:800px){#codePane{width:100%}body.codeopen #log,body.codeopen #bar{right:0}}
 </style>
 </head>
 <body>
 <div id="load"></div>
-<div id="top"><div id="brand" title="AI 모드 바꾸기"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span><span>▾</span></div><div id="modeMenu"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div></div><button id="myBtn">내 앱</button></div>
+<div id="top"><div id="brand" title="AI 모드 바꾸기"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg>ugly gpt <span id="modeTag"></span><span>▾</span></div><div id="modeMenu"><div class="mi" data-m="hq"><b>💎 고퀄</b><small>8B · 앱을 더 잘 만듦 · 그래픽 메모리 8GB 이상</small></div><div class="mi" data-m="fast"><b>⚡ 빠름</b><small>4B · 대답이 빠름</small></div></div><div id="topR"><button id="codeBtn" title="ugly gpt의 코드를 보고 고치기">&lt;/&gt; 코드</button><button id="myBtn">내 앱</button></div></div>
 <div id="myPanel"><div class="box"><h3>내 앱 <button id="myClose">닫기</button></h3><div id="myList"></div></div></div>
+<div id="codePane">
+  <div id="codeHead"><b id="codeTitle">index.html</b><input id="codeFind" placeholder="찾기 (Enter)"><button id="codeApply" class="pri" title="저장하고 새로 시작">💾 적용</button><button id="codeDl">다운로드</button><button id="codeReset" title="처음 버전으로">↺ 원래대로</button><button id="codeClose">✕</button></div>
+  <div id="codeWrap"><div id="codeNums">1</div><textarea id="codeArea" spellcheck="false" wrap="off"></textarea></div>
+  <div id="codeMsg">ugly gpt를 이루는 전체 코드예요. 고치고 💾 적용을 누르면 바로 바뀌어요.</div>
+</div>
 <div id="log"><div class="wrap" id="msgs"><div id="empty"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M12 30c-3-11 6-21 17-20 7 0 9 4 15 3 8-1 12 7 10 14-2 6 3 9 1 15-3 8-11 11-18 10-5 0-7 4-14 2-8-2-10-9-9-14 0-4-1-6-2-10z" fill="#e8e3d3" stroke="#111" stroke-width="2.5" transform="rotate(-8 32 32)"/><circle cx="24" cy="29" r="6" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="26" cy="31" r="2.6" fill="#111"/><circle cx="41" cy="25" r="3.4" fill="#fff" stroke="#111" stroke-width="2"/><circle cx="40" cy="24" r="1.5" fill="#111"/><path d="M23 44c4 3 8-2 12 1s6-1 9 1" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><path d="M33 11c1-5 4-7 7-6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><circle cx="41" cy="5" r="2.2" fill="#d46a6a" stroke="#111" stroke-width="1.5"/></svg><div class="t">무엇을 도와드릴까요?</div><div class="s" id="emptyMsg">AI 준비 중...</div></div></div></div>
 <div id="bar"><div class="wrap"><div id="pill">
   <textarea id="in" rows="1" placeholder="무엇이든 물어보세요" autofocus></textarea>
@@ -615,6 +639,58 @@ function grow(){input.style.height='auto';input.style.height=Math.min(input.scro
 input.addEventListener('input',grow);
 input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!generating)go();}});
 send.addEventListener('click',go);
+
+// ===== 코드 보기·고치기 창 =====
+(function(){
+  var KEY='ugly-custom-src', pane=document.body, area=document.getElementById('codeArea'), nums=document.getElementById('codeNums'),
+      msg=document.getElementById('codeMsg'), title=document.getElementById('codeTitle'), btn=document.getElementById('codeBtn'), loaded=false;
+  function custom(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+  async function source(){
+    var c=custom(); if(c&&window.__uglyCustom)return c;
+    try{var r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(r.ok){var t=await r.text();if(/ugly gpt/.test(t))return t;}}catch(e){}
+    var d=document.documentElement.cloneNode(true);var m=d.querySelector('#msgs');if(m)m.innerHTML='';
+    return '<!DOCTYPE html>\n'+d.outerHTML;
+  }
+  function lines(){var n=area.value.split('\n').length,o='';for(var i=1;i<=n;i++)o+=i+'\n';nums.textContent=o;}
+  area.addEventListener('input',lines);
+  area.addEventListener('scroll',function(){nums.scrollTop=area.scrollTop;});
+  area.addEventListener('keydown',function(e){
+    if(e.key==='Tab'){e.preventDefault();var s=area.selectionStart,en=area.selectionEnd;area.value=area.value.slice(0,s)+'  '+area.value.slice(en);area.selectionStart=area.selectionEnd=s+2;lines();}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();apply();}
+  });
+  async function open(){
+    document.body.classList.toggle('codeopen');btn.classList.toggle('on',document.body.classList.contains('codeopen'));
+    if(!loaded){area.value='불러오는 중...';area.value=await source();loaded=true;lines();
+      title.textContent='index.html'+(window.__uglyCustom?' (내가 고친 버전)':'')+' · '+area.value.split('\n').length+'줄';}
+  }
+  function apply(){
+    var v=area.value;
+    if(!/<html|<body|<\x73cript/i.test(v)){msg.textContent='⚠ HTML 코드가 아닌 것 같아서 적용하지 않았어요.';return;}
+    try{localStorage.setItem(KEY,v);}catch(e){msg.textContent='⚠ 저장 공간이 부족해서 적용하지 못했어요.';return;}
+    msg.textContent='적용했어요. 새로 시작하는 중...';
+    setTimeout(function(){location.hash='';location.reload();},300);
+  }
+  document.getElementById('codeBtn').onclick=open;
+  document.getElementById('codeClose').onclick=function(){document.body.classList.remove('codeopen');btn.classList.remove('on');};
+  document.getElementById('codeApply').onclick=apply;
+  document.getElementById('codeDl').onclick=function(){download('index.html',area.value);};
+  document.getElementById('codeReset').onclick=function(){
+    if(document.getElementById('codeReset').dataset.ok!=='1'){document.getElementById('codeReset').dataset.ok='1';document.getElementById('codeReset').textContent='정말? 한 번 더';setTimeout(function(){var b=document.getElementById('codeReset');b.dataset.ok='';b.textContent='↺ 원래대로';},2500);return;}
+    try{localStorage.removeItem(KEY);}catch(e){}
+    location.hash='original';location.reload();
+  };
+  var find=document.getElementById('codeFind'), fpos=0;
+  find.addEventListener('keydown',function(e){
+    if(e.key!=='Enter')return;e.preventDefault();
+    var q=find.value;if(!q)return;
+    var i=area.value.indexOf(q,fpos);if(i<0)i=area.value.indexOf(q,0);
+    if(i<0){msg.textContent='"'+q+'" 없음';return;}
+    area.focus();area.setSelectionRange(i,i+q.length);fpos=i+q.length;
+    var line=area.value.slice(0,i).split('\n').length;area.scrollTop=(line-5)*20.16;
+    msg.textContent='"'+q+'" → '+line+'번째 줄';
+  });
+  if(window.__uglyCustom)msg.textContent='지금 내가 고친 버전으로 실행 중이에요. 망가지면 ↺ 원래대로 (또는 주소 끝에 #original).';
+})();
 boot();
 </script>
 </body>
